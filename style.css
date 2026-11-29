@@ -1067,8 +1067,9 @@ html, body, button, a, input, select, textarea, label { touch-action: manipulati
 :root { --balken-rand: 6px; --balken-unten: 2.1rem; }
 .termin.mit-balken {
   position: relative;
-  background: #fbf9f5;
-  background: color-mix(in srgb, var(--sand) 45%, var(--weiss));
+  /* nicht gefüllter Teil etwas dunkler als der Seitenhintergrund, damit Rahmen und Karte klar abgegrenzt sind */
+  background: #e7e2d8;
+  background: color-mix(in srgb, var(--sand) 50%, var(--linie));
   padding: calc(var(--balken-rand) + var(--abstand));
   padding-bottom: calc(var(--balken-unten) + var(--abstand));
 }
