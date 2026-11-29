@@ -4,7 +4,7 @@
   --klee: #008939;
   --grashalm: #6CCD87;   /* hellgruen */
   --sand: #f5f1e9;
-  --limette-rand: #a9bc1c;
+  --limette-kraeftig: #d2ea1e; /* Limette für Rahmen und Flächen auf dem Seitenhintergrund */
   --sonne: #E6FD53;      /* bw-limette */
   --text: #1b1b1b;
   --grau: #5b5b5b;
@@ -229,6 +229,9 @@ input:focus, select:focus, textarea:focus, button:focus-visible, a:focus-visible
 
 .termin-text { flex: 1; min-width: 0; }
 .termin-text strong { display: block; font-size: 1.05rem; }
+/* „Heute“/„Morgen“ in eigener Zeile, bündig mit dem übrigen Text */
+.termin-text .marke-zeile { margin: .1rem 0 .1rem; }
+.termin-text .marke-zeile .marke { margin-left: 0; }
 .termin-text .zeit { color: var(--text); }
 .termin-text .ort, .termin-text .notiz { color: var(--grau); font-size: .95rem; overflow-wrap: anywhere; }
 .marke {
@@ -804,7 +807,7 @@ dialog { border-radius: calc(var(--abstand) + 1.45rem); }
 .termin-extern.uebernommen { background: #bcd5b0; }
 
 /* Fristen: Größe wie externe Termine, dunkelgrün */
-.termin-extern.termin-frist { background: var(--sonne); color: var(--tanne); }
+.termin-extern.termin-frist { background: var(--limette-kraeftig); color: var(--tanne); }
 .termin-frist .te-datum { background: rgba(255,255,255,.6); color: var(--tanne); }
 .termin-frist .te-datum .wt { color: var(--tanne); }
 .termin-frist .te-wer { color: var(--tanne); }
@@ -1057,6 +1060,6 @@ html, body, button, a, input, select, textarea, label { touch-action: manipulati
   content: ""; position: absolute; inset: 0; z-index: 2;
   border-radius: inherit; border: 5px solid var(--grashalm); pointer-events: none;
 }
-.termin.offen::after { border-color: var(--sonne); }
-/* Limette ist sehr hell: feine olivgrüne Außenlinie, damit es sich vom Seitenhintergrund abhebt */
-.termin.offen, .termin-extern.termin-frist { box-shadow: 0 0 0 1.5px var(--limette-rand), 0 1px 2px rgba(0,0,0,.06); }
+/* Offen: schmaler Rahmen in kräftigerem Limette; die „Heute“-Marke entfällt, der Rahmen sagt es schon */
+.termin.offen::after { border-width: 3px; border-color: var(--limette-kraeftig); }
+.termin.offen .marke-zeile { display: none; }

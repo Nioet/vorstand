@@ -1125,7 +1125,7 @@ function terminKarte(t, { mitMarke = true, mitProjekt = true } = {}) {
   return `<div class="karte-zeile"><button class="termin${rahmen}" data-termin="${t.id}">${datumBlock(t.datum)}
     <span class="termin-text">
       <span class="plus-platz" aria-hidden="true"></span>
-      <strong>${esc(t.titel)}${mitMarke ? relMarke(t.datum) : ""}</strong>
+      <strong>${esc(t.titel)}</strong>${mitMarke && relMarke(t.datum) ? `<span class="zeile-block marke-zeile">${relMarke(t.datum)}</span>` : ""}
       <span class="zeit zeile-block">${esc(zeitText(t))}</span>
       ${t.ort ? `<span class="ort zeile-block">📍 ${esc(t.ort)}</span>` : ""}
       ${rueckText ? `<span class="rueck zeile-block" title="Rückmeldungen">${rueckText}</span>` : ""}
