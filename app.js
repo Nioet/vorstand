@@ -1119,7 +1119,10 @@ function terminKarte(t, { mitMarke = true, mitProjekt = true } = {}) {
     mitProjekt ? projektEtikett(t.projekt_id) : "",
   ].join("");
   const allesErledigt = punkte.length > 0 && fertig === punkte.length;
-  return `<div class="karte-zeile"><button class="termin${laeuft ? " heute" : ""}${allesErledigt ? " alles-erledigt" : ""}" data-termin="${t.id}">${datumBlock(t.datum)}
+  // Rahmen: alles erledigt = Hellgrün; heute oder vorbei mit offenen Aufgaben = Limette
+  const vorbeiOffen = (t.bis_datum || t.datum) < h && punkte.length > 0 && !allesErledigt;
+  const rahmen = allesErledigt ? " alles-erledigt" : laeuft || vorbeiOffen ? " offen" : "";
+  return `<div class="karte-zeile"><button class="termin${rahmen}" data-termin="${t.id}">${datumBlock(t.datum)}
     <span class="termin-text">
       <span class="plus-platz" aria-hidden="true"></span>
       <strong>${esc(t.titel)}${mitMarke ? relMarke(t.datum) : ""}</strong>
@@ -1218,13 +1221,25 @@ function zeichneTermine() {
   eintraege.sort((x, y) => (x.sort < y.sort ? -1 : x.sort > y.sort ? 1 : 0));
   if (!kommend) eintraege.reverse();
 
+  // Vorbei, aber noch offene Aufgaben: bleiben oben auf der Startseite stehen
+  const nichtAbgeschlossen = kommend
+    ? S.termine
+        .filter((t) => !istVerknuepft(t) && !t.extern && (t.bis_datum || t.datum) < h)
+        .filter((t) => unterpunkteVon(t.id).some((a) => a.status !== "erledigt"))
+        .sort((x, y) => ((x.datum + (x.start_zeit || "")) < (y.datum + (y.start_zeit || "")) ? -1 : 1))
+    : [];
+
   const ziel = $("#termin-liste");
-  if (!eintraege.length) {
+  if (!eintraege.length && !nichtAbgeschlossen.length) {
     ziel.innerHTML = `<p class="leer">${kommend ? "Keine kommenden Termine." : "Noch keine vergangenen Termine."}</p>`;
     return;
   }
 
   let html = "";
+  if (nichtAbgeschlossen.length) {
+    html += `<h2 class="monat">Nicht abgeschlossen</h2>`;
+    html += nichtAbgeschlossen.map((t) => terminKarte(t, { mitMarke: false })).join("");
+  }
   let monat = "";
   for (const e of eintraege) {
     const m = fmtMonat.format(alsDatum(e.datum));
