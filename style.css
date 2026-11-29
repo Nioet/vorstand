@@ -1002,6 +1002,14 @@ html, body, button, a, input, select, textarea, label { touch-action: manipulati
   margin: .75rem calc(-1 * (var(--abstand) - 2px)) calc(-1 * (var(--abstand) - 2px));
 }
 
+/* Projekte in der Übersicht: Balken innerhalb der Karte, nicht bis zum Rand */
+.projekt-karte > .fortschritt-text,
+.projekt-karte.ist-planung > .fortschritt-text {
+  flex-basis: auto; width: 100%;
+  margin: .75rem 0 0;
+  border-radius: var(--r-innen);
+}
+
 /* Projekt-Archiv */
 .projekt-archiv-zugang { margin-top: 1.4rem; }
 #projekt-archiv .archiv-kopf { margin-top: .4rem; }

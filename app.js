@@ -1992,13 +1992,16 @@ function projektZahlen(p) {
   const naechster = termine
     .filter((t) => (t.bis_datum || t.datum) >= h)
     .sort((a, b) => terminSchluessel(a).localeCompare(terminSchluessel(b)))[0] || null;
+  const letzter = naechster ? null : termine
+    .filter((t) => (t.bis_datum || t.datum) < h)
+    .sort((a, b) => terminSchluessel(b).localeCompare(terminSchluessel(a)))[0] || null;
   // Für Balken und Zählung zählen nur die eigenen Aufgaben des Projekts (ohne Termin);
   // Unterpunkte haben ihren eigenen Balken am Termin.
   const freie = aufgaben.filter((a) => !a.termin_id);
   const freieErledigt = freie.filter((a) => a.status === "erledigt").length;
   const punkteNaechster = naechster ? unterpunkteVon(naechster.id) : [];
   return {
-    aufgaben, erledigt, offen: aufgaben.length - erledigt, termine, naechster,
+    aufgaben, erledigt, offen: aufgaben.length - erledigt, termine, naechster, letzter,
     freie, freieErledigt, freieOffen: freie.length - freieErledigt,
     punkteNaechster, punkteNaechsterErledigt: punkteNaechster.filter((a) => a.status === "erledigt").length,
   };
@@ -2030,6 +2033,7 @@ function zeichneProjekte() {
       const meta = bloecke([
         wer ? `👤 ${esc(wer)}${x.zustaendig === S.userId ? " (ich)" : ""}` : "",
         z.naechster ? `📅 nächster Termin: ${esc(langesDatum(z.naechster.datum))}` : "",
+        z.letzter ? `📅 letzter Termin: ${esc(langesDatum(z.letzter.datum))}` : "",
         z.naechster && z.punkteNaechster.length ? `☑ ${z.punkteNaechsterErledigt} von ${z.punkteNaechster.length}` : "",
         !z.freie.length && !z.termine.length ? "noch leer" : "",
         x.abgeschlossen ? "✔ abgeschlossen" : "",
@@ -2040,7 +2044,7 @@ function zeichneProjekte() {
         <strong>📁 ${esc(x.name)}</strong>
         ${x.beschreibung ? `<span class="beschreibung">${esc(x.beschreibung.length > 120 ? x.beschreibung.slice(0, 120) + " …" : x.beschreibung)}</span>` : ""}
         ${meta ? `<span class="meta">${meta}</span>` : ""}
-        ${z.freie.length ? fortschritt(z.freieErledigt, z.freie.length, z.freie.length === 1 ? "Aufgabe erledigt" : "Aufgaben erledigt") : ""}
+        ${z.freieOffen ? fortschritt(z.freieErledigt, z.freie.length, z.freie.length === 1 ? "Aufgabe erledigt" : "Aufgaben erledigt") : ""}
       </button>
       <button class="dupl-knopf" data-dupl-projekt="${x.id}" aria-label="Projekt „${esc(x.name)}“ duplizieren" title="Duplizieren">＋</button></div>`;
     };
