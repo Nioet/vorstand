@@ -1058,8 +1058,8 @@ html, body, button, a, input, select, textarea, label { touch-action: manipulati
 .termin.offen, .termin.alles-erledigt { position: relative; }
 .termin.offen::after, .termin.alles-erledigt::after {
   content: ""; position: absolute; inset: 0; z-index: 2;
-  border-radius: inherit; border: 5px solid var(--grashalm); pointer-events: none;
+  border-radius: inherit; border: 3px solid var(--grashalm); pointer-events: none;
 }
 /* Offen: schmaler Rahmen in kräftigerem Limette; die „Heute“-Marke entfällt, der Rahmen sagt es schon */
-.termin.offen::after { border-width: 3px; border-color: var(--limette-kraeftig); }
+.termin.offen::after { border-color: var(--limette-kraeftig); }
 .termin.offen .marke-zeile { display: none; }
