@@ -1060,14 +1060,33 @@ html, body, button, a, input, select, textarea, label { touch-action: manipulati
 .unterpunkte-bereich .bereich-kopf { margin-bottom: .5rem; }
 .projekt-detail-abschnitt .bereich-kopf { margin-bottom: .4rem; }
 
-/* Rahmen nach innen: alles erledigt = Grün des Fortschrittsbalkens,
-   heute oder vorbei mit offenen Aufgaben = Limette.
-   Als eigene Ebene über dem Inhalt, damit der Balken unten den Rahmen nicht verdeckt */
-.termin.offen, .termin.alles-erledigt { position: relative; }
-.termin.offen::after, .termin.alles-erledigt::after {
-  content: ""; position: absolute; inset: 0; z-index: 2;
-  border-radius: inherit; border: 3px solid var(--grashalm); pointer-events: none;
+/* Terminkarten mit Aufgaben: Der Fortschrittsbalken liegt unter der ganzen Karte,
+   die weiße Fläche liegt abgerundet darüber. Was vom Balken rundherum sichtbar bleibt,
+   ist der Rahmen; unten steht die Beschriftung. Offen (heute oder vorbei mit offenen
+   Aufgaben) = Limette, sonst Hellgrün. */
+:root { --balken-rand: 6px; --balken-unten: 2.1rem; }
+.termin.mit-balken {
+  position: relative;
+  background: #fbf9f5;
+  background: color-mix(in srgb, var(--sand) 45%, var(--weiss));
+  padding: calc(var(--balken-rand) + var(--abstand));
+  padding-bottom: calc(var(--balken-unten) + var(--abstand));
 }
-/* Offen: schmaler Rahmen in kräftigerem Limette; die „Heute“-Marke entfällt, der Rahmen sagt es schon */
-.termin.offen::after { border-color: var(--limette-kraeftig); }
+.termin.mit-balken::before {
+  content: ""; position: absolute; z-index: 1;
+  inset: var(--balken-rand) var(--balken-rand) var(--balken-unten);
+  background: var(--weiss);
+  border-radius: calc(var(--r-karte) - var(--balken-rand));
+}
+.termin.mit-balken > :not(.fortschritt-text) { position: relative; z-index: 2; }
+.termin.mit-balken > .fortschritt-text {
+  position: static; flex: 0 0 100%; width: auto; height: 0; margin: 0; background: none; overflow: visible;
+}
+.termin.mit-balken > .fortschritt-text > .fuellung { position: absolute; inset: 0 auto 0 0; z-index: 0; background: var(--grashalm); }
+.termin.mit-balken.offen > .fortschritt-text > .fuellung { background: var(--limette-kraeftig); }
+.termin.mit-balken > .fortschritt-text > .label {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 2;
+  height: var(--balken-unten); line-height: var(--balken-unten); padding: 0 var(--abstand); text-align: center;
+}
+.karte-zeile > .termin.mit-balken + .dupl-knopf { top: calc(var(--balken-rand) + var(--abstand)); right: calc(var(--balken-rand) + var(--abstand)); }
 .termin.offen .marke-zeile { display: none; }

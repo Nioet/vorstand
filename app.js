@@ -1122,7 +1122,7 @@ function terminKarte(t, { mitMarke = true, mitProjekt = true } = {}) {
   // Rahmen: alles erledigt = Hellgrün; heute oder vorbei mit offenen Aufgaben = Limette; ohne Aufgaben keiner
   const offen = punkte.length > 0 && !allesErledigt && (laeuft || (t.bis_datum || t.datum) < h);
   const rahmen = allesErledigt ? " alles-erledigt" : offen ? " offen" : "";
-  return `<div class="karte-zeile"><button class="termin${rahmen}" data-termin="${t.id}">${datumBlock(t.datum)}
+  return `<div class="karte-zeile"><button class="termin${punkte.length ? " mit-balken" : ""}${rahmen}" data-termin="${t.id}">${datumBlock(t.datum)}
     <span class="termin-text">
       <span class="plus-platz" aria-hidden="true"></span>
       <strong>${esc(t.titel)}</strong>${mitMarke && relMarke(t.datum) ? `<span class="zeile-block marke-zeile">${relMarke(t.datum)}</span>` : ""}
