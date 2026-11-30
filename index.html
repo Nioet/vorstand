@@ -10,9 +10,9 @@
   <link rel="apple-touch-icon" href="icon-192.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Vorstand">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=20261130a">
   <script src="config.js"></script>
-  <script type="module" src="app.js"></script>
+  <script type="module" src="app.js?v=20261130a"></script>
 </head>
 <body>
   <!-- Ladeanzeige -->
@@ -348,6 +348,7 @@
         <div><label for="a-faellig">Bis wann? (freiwillig)</label><input id="a-faellig" type="date"></div>
         <div class="zeit-feld"><label for="a-zeit">Uhrzeit</label><input id="a-zeit" type="time"></div>
       </div>
+      <p id="a-abstand-hinweis" class="klein" hidden></p>
 
       <label for="a-termin">Gehört zu Termin (freiwillig)</label>
       <select id="a-termin"></select>

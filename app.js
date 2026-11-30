@@ -1137,8 +1137,16 @@ function terminKarte(t, { mitMarke = true, mitProjekt = true } = {}) {
     <button class="dupl-knopf" data-dupl-termin="${t.id}" aria-label="Termin „${esc(t.titel)}“ duplizieren" title="Duplizieren">＋</button></div>`;
 }
 
+// Frist relativ zum Termin (solange der Termin noch kein Datum hat)
+function abstandText(n, zeit) {
+  const z = zeit ? `, ${uhr(zeit)}\u00a0Uhr` : "";
+  if (n === 0) return `am Tag des Termins${z}`;
+  const t = Math.abs(n) === 1 ? "1 Tag" : `${Math.abs(n)} Tage`;
+  return `${t} ${n < 0 ? "vor" : "nach"} dem Termin${z}`;
+}
+
 function fristText(a) {
-  if (!a.faellig) return "";
+  if (!a.faellig) return a.frist_abstand != null && a.status !== "erledigt" ? `📅 ${esc(abstandText(a.frist_abstand, a.frist_zeit))}` : "";
   const zeit = a.faellig_zeit ? `${uhr(a.faellig_zeit)}\u00a0Uhr` : "";
   if (a.status === "erledigt") return `📅 war bis ${esc(langesDatum(a.faellig))}${zeit ? ", " + zeit : ""}`;
   const n = tageBis(a.faellig);
@@ -1560,7 +1568,7 @@ function zeichneUnterpunkte() {
   liste.innerHTML = punkte
     .map((a, i) => {
       const wer = werVon(a);
-      const meta = bloecke([wer ? `👤 ${esc(wer)}` : "", a.faellig ? fristText(a) : ""]);
+      const meta = bloecke([wer ? `👤 ${esc(wer)}` : "", fristText(a)]);
       const pfeile = punkteSortieren
         ? `<button type="button" class="punkt-pfeil" data-punkt-hoch="${a.id}" aria-label="Nach oben" ${i === 0 ? "disabled" : ""}>↑</button>
            <button type="button" class="punkt-pfeil" data-punkt-runter="${a.id}" aria-label="Nach unten" ${i === punkte.length - 1 ? "disabled" : ""}>↓</button>`
@@ -1932,6 +1940,7 @@ function zeitFeldUmschalten() {
   if (ohneDatum) $("#a-zeit").value = "";
 }
 $("#a-faellig").addEventListener("change", zeitFeldUmschalten);
+$("#a-faellig").addEventListener("change", () => { if ($("#a-faellig").value) $("#a-abstand-hinweis").hidden = true; });
 $("#a-faellig").addEventListener("input", zeitFeldUmschalten);
 
 // Gehört die Aufgabe zu einem Termin, öffnet sich die Datumsauswahl am Tag des Termins
@@ -1953,6 +1962,8 @@ function oeffneAufgabe(a = null, vorgabe = {}) {
   personenAuswahl(a);
   $("#a-faellig").value = a?.faellig || "";
   $("#a-zeit").value = uhr(a?.faellig_zeit);
+  $("#a-abstand-hinweis").hidden = !(a && !a.faellig && a.frist_abstand != null);
+  if (a && a.frist_abstand != null) $("#a-abstand-hinweis").textContent = `Frist: ${abstandText(a.frist_abstand, a.frist_zeit)}. Sie wird zum Datum, sobald der Termin eins hat.`;
   zeitFeldUmschalten();
   $("#a-status").value = a?.status || "offen";
   $("#a-notiz").value = a?.beschreibung || "";
@@ -2322,7 +2333,7 @@ function dtOhneDatumUmschalten() {
   $('label[for="dt-datum"]').hidden = ohne;
   $("#dt-zeit-felder").hidden = ohne;
   $("#dt-hinweis").textContent = [
-    dtAufgaben ? `Die Aufgaben sind danach wieder offen. ${ohne ? "Ihre Fristen bleiben, wie sie sind." : "Ihre Fristen verschieben sich mit dem Datum."}` : "",
+    dtAufgaben ? `Die Aufgaben sind danach wieder offen. ${ohne ? "Sie haben vorerst kein Datum; ihre Fristen richten sich nach dem Termin, sobald er eins bekommt." : "Ihre Fristen verschieben sich mit dem Datum."}` : "",
     ohne ? "Ohne Datum steht der Termin nur beim Projekt unter „In Planung“." : "",
   ].filter(Boolean).join(" ");
 }
