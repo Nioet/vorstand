@@ -413,11 +413,16 @@
       <p id="dt-info"></p>
       <label for="dt-datum">Neues Datum</label>
       <input id="dt-datum" type="date" required>
-      <label class="haken"><input id="dt-ganztags" type="checkbox"> Ganztägig (ohne Uhrzeit)</label>
-      <div class="zeile" id="dt-zeiten">
-        <div><label for="dt-start">Von</label><input id="dt-start" type="time"></div>
-        <div><label for="dt-ende">Bis</label><input id="dt-ende" type="time"></div>
+      <label class="haken" id="dt-ohne-datum-zeile"><input id="dt-ohne-datum" type="checkbox"> Datum steht noch nicht fest</label>
+      <div id="dt-zeit-felder">
+        <label class="haken"><input id="dt-ganztags" type="checkbox"> Ganztägig (ohne Uhrzeit)</label>
+        <div class="zeile" id="dt-zeiten">
+          <div><label for="dt-start">Von</label><input id="dt-start" type="time"></div>
+          <div><label for="dt-ende">Bis</label><input id="dt-ende" type="time"></div>
+        </div>
       </div>
+      <label for="dt-projekt">Projekt</label>
+      <select id="dt-projekt"></select>
       <p id="dt-hinweis" class="klein"></p>
       <div class="dialog-knoepfe">
         <button type="submit" value="ok" class="knopf haupt">Duplizieren</button>

@@ -2300,32 +2300,55 @@ function oeffneTerminDuplizieren(t) {
   $("#dt-info").textContent = teile.length
     ? `„${t.titel}“ wird mit ${aufzaehlung(teile)} kopiert.`
     : `„${t.titel}“ wird kopiert.`;
-  $("#dt-hinweis").textContent = n
-    ? "Die Aufgaben sind danach wieder offen. Ihre Fristen verschieben sich mit dem Datum."
-    : "";
+  dtAufgaben = n;
   $("#dt-datum").value = vorschlag;
+  $("#dt-ohne-datum").checked = false;
+  $("#dt-ohne-datum-zeile").hidden = !!t.extern;
+  projektOptionen($("#dt-projekt"), t.projekt_id);
   $("#dt-ganztags").checked = !t.start_zeit;
   $("#dt-start").value = uhr(t.start_zeit);
   $("#dt-ende").value = uhr(t.end_zeit);
   dtGanztagsUmschalten();
+  dtOhneDatumUmschalten();
   dDT.returnValue = "";
   dDT.showModal();
 }
 
+let dtAufgaben = 0;
+function dtOhneDatumUmschalten() {
+  const ohne = $("#dt-ohne-datum").checked;
+  $("#dt-datum").required = !ohne;
+  $("#dt-datum").hidden = ohne;
+  $('label[for="dt-datum"]').hidden = ohne;
+  $("#dt-zeit-felder").hidden = ohne;
+  $("#dt-hinweis").textContent = [
+    dtAufgaben ? `Die Aufgaben sind danach wieder offen. ${ohne ? "Ihre Fristen bleiben, wie sie sind." : "Ihre Fristen verschieben sich mit dem Datum."}` : "",
+    ohne ? "Ohne Datum steht der Termin nur beim Projekt unter „In Planung“." : "",
+  ].filter(Boolean).join(" ");
+}
+$("#dt-ohne-datum").addEventListener("change", dtOhneDatumUmschalten);
+
 dDT.addEventListener("close", async () => {
   if (dDT.returnValue !== "ok" || !duplQuelle) return;
+  const ohne = $("#dt-ohne-datum").checked && !duplQuelle.extern;
+  const projekt = $("#dt-projekt").value || null;
+  if (ohne && !projekt) { meldung("Termine ohne Datum gehören zu einem Projekt. Bitte wähle ein Projekt aus.", true); return wiederOeffnen(dDT); }
   const ganz = $("#dt-ganztags").checked;
-  const start = ganz ? null : $("#dt-start").value || null;
-  const datum = $("#dt-datum").value;
-  const { error } = await sb.rpc("termin_duplizieren", {
+  const start = ohne || ganz ? null : $("#dt-start").value || null;
+  const datum = ohne ? null : $("#dt-datum").value;
+  const { data: neuId, error } = await sb.rpc("termin_duplizieren", {
     quelle: duplQuelle.id,
     neues_datum: datum,
     neue_start_zeit: start,
     neue_end_zeit: start ? $("#dt-ende").value || null : null,
   });
   if (error) { console.error(error); meldung("Duplizieren hat nicht geklappt.", true); return wiederOeffnen(dDT); }
-  if (datum >= heute() && S.zeitraum !== "kommend") $('[data-zeitraum="kommend"]').click();
-  meldung(`Termin dupliziert: ${langesDatum(datum)}.`);
+  if (neuId && projekt !== (duplQuelle.projekt_id || null)) {
+    const { error: e2 } = await sb.from("termine").update({ projekt_id: projekt }).eq("id", neuId);
+    if (e2) { console.error(e2); meldung("Termin dupliziert, aber das Projekt konnte nicht geändert werden.", true); }
+  }
+  if (datum && datum >= heute() && S.zeitraum !== "kommend") $('[data-zeitraum="kommend"]').click();
+  meldung(ohne ? `Termin dupliziert – in Planung bei „${projektVon(projekt)?.name || "Projekt"}“.` : `Termin dupliziert: ${langesDatum(datum)}.`);
   await neuLadenUndZeichnen();
 });
 
