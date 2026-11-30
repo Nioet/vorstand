@@ -1067,6 +1067,7 @@ html, body, button, a, input, select, textarea, label { touch-action: manipulati
 :root { --balken-rand: 6px; --balken-unten: 2.1rem; }
 .termin.mit-balken {
   position: relative;
+  isolation: isolate; /* eigene Ebene, damit der ＋-Knopf daneben anklickbar bleibt */
   /* nicht gefüllter Teil etwas dunkler als der Seitenhintergrund, damit Rahmen und Karte klar abgegrenzt sind */
   background: #e7e2d8;
   background: color-mix(in srgb, var(--sand) 50%, var(--linie));
