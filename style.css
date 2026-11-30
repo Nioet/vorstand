@@ -1091,3 +1091,12 @@ html, body, button, a, input, select, textarea, label { touch-action: manipulati
 }
 .karte-zeile > .termin.mit-balken + .dupl-knopf { top: calc(var(--balken-rand) + var(--abstand)); right: calc(var(--balken-rand) + var(--abstand)); }
 .termin.offen .marke-zeile { display: none; }
+
+/* Silbentrennung bei Überschriften und Titeln (Seite ist lang="de"),
+   damit lange Wörter wie „Jahreshauptversammlung“ nicht unter den ＋-Knopf rutschen */
+h1, h2, h3, .dialog-kopf h2, .termin-text strong, .te-titel, .punkt-titel,
+.projekt-karte strong, .aufgabe strong, .archiv-titel, .ti-titel {
+  -webkit-hyphens: auto; hyphens: auto;
+  hyphenate-limit-chars: 10 4 4;
+  overflow-wrap: break-word;
+}
