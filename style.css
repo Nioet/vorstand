@@ -1100,3 +1100,9 @@ h1, h2, h3, .dialog-kopf h2, .termin-text strong, .te-titel, .punkt-titel,
   hyphenate-limit-chars: 10 4 4;
   overflow-wrap: break-word;
 }
+
+/* Termine in Planung (noch ohne Datum) – nur in der Projektansicht */
+.datum-block.datum-offen { background: transparent; border: 2px dashed var(--linie); }
+.datum-block.datum-offen .wt { font-size: .7rem; }
+.planung-kopf { margin: 1.1rem 0 .5rem; font-size: 1rem; }
+.planung-kopf .klein { font-weight: 400; color: var(--grau); }

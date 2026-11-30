@@ -30,8 +30,8 @@ const fmtMonat = new Intl.DateTimeFormat("de-DE", { month: "long", year: "numeri
 const fmtZahl = new Intl.DateTimeFormat("de-DE", { day: "2-digit", month: "2-digit", year: "2-digit" });
 const wochentag = (s) => fmtWochentag.format(alsDatum(s)).replace(".", "");
 // Platzsparend: "Fr., 28.05.27" bzw. "28.05.27"
-const kurzesDatum = (s) => fmtZahl.format(alsDatum(s));
-const langesDatum = (s) => `${wochentag(s)}.,\u00a0${kurzesDatum(s)}`;
+const kurzesDatum = (s) => (s ? fmtZahl.format(alsDatum(s)) : "Datum offen");
+const langesDatum = (s) => (s ? `${wochentag(s)}.,\u00a0${kurzesDatum(s)}` : "Datum steht noch nicht fest");
 // Infoblöcke, die nur als Ganzes umbrechen: "👤 Almut · 📅 nächster Termin: Sa., 28.11.26"
 const bloecke = (teile) => teile.filter(Boolean).map((t) => `<span class="block">${t}</span>`).join(" · ");
 
@@ -781,14 +781,16 @@ function zeitText(t) {
 }
 
 function relMarke(datum) {
+  if (!datum) return "";
   const n = tageBis(datum);
   if (n === 0) return '<span class="marke">Heute</span>';
   if (n === 1) return '<span class="marke">Morgen</span>';
   return "";
 }
 
-const datumBlock = (d) =>
-  `<span class="datum-block"><span class="wt">${esc(wochentag(d))}</span><span class="tg">${alsDatum(d).getDate()}</span></span>`;
+const datumBlock = (d) => !d
+  ? `<span class="datum-block datum-offen" title="Datum steht noch nicht fest"><span class="wt">Datum</span><span class="tg">?</span></span>`
+  : `<span class="datum-block"><span class="wt">${esc(wochentag(d))}</span><span class="tg">${alsDatum(d).getDate()}</span></span>`;
 
 function projektEtikett(projektId) {
   const p = projektVon(projektId);
@@ -1112,7 +1114,7 @@ function terminKarte(t, { mitMarke = true, mitProjekt = true } = {}) {
   if (t.extern) return externKarte(t);
   const rueckText = t.mit_schichten ? schichtKartenText(t.id) : bloecke(rueckBloecke(t.id));
   const h = heute();
-  const laeuft = t.datum <= h && (t.bis_datum || t.datum) >= h;
+  const laeuft = !!t.datum && t.datum <= h && (t.bis_datum || t.datum) >= h;
   const punkte = unterpunkteVon(t.id);
   const fertig = punkte.filter((a) => a.status === "erledigt").length;
   const etiketten = [
@@ -1302,6 +1304,17 @@ function ganztagsUmschalten() {
 }
 $("#t-ganztags").addEventListener("change", ganztagsUmschalten);
 
+// „Datum steht noch nicht fest“: Termin in Planung, nur im Projekt sichtbar
+function ohneDatumUmschalten() {
+  const ohne = $("#t-ohne-datum").checked && !$("#t-extern").checked;
+  $("#t-datum").required = !ohne;
+  $("#t-datum").hidden = ohne;
+  $('label[for="t-datum"]').hidden = ohne;
+  $("#t-zeit-felder").hidden = ohne;
+  $("#t-ohne-datum-hinweis").hidden = !ohne;
+}
+$("#t-ohne-datum").addEventListener("change", ohneDatumUmschalten);
+
 $("#t-start").addEventListener("change", () => {
   const s = $("#t-start").value;
   if (s && !$("#t-ende").value) {
@@ -1330,6 +1343,7 @@ function oeffneTermin(t = null, vorgabe = {}, modus = t ? "ansicht" : "bearbeite
   zeichneRueckmeldung(t);
   $("#t-titel").value = t?.titel || "";
   $("#t-datum").value = t?.datum || heute();
+  $("#t-ohne-datum").checked = !!t && !t.datum;
   $("#t-ganztags").checked = t ? !t.start_zeit : false;
   $("#t-start").value = uhr(t?.start_zeit);
   $("#t-ende").value = uhr(t?.end_zeit);
@@ -1341,6 +1355,7 @@ function oeffneTermin(t = null, vorgabe = {}, modus = t ? "ansicht" : "bearbeite
   titelVorgabeAktualisieren();
   $("#t-neuer-punkt").value = "";
   ganztagsUmschalten();
+  ohneDatumUmschalten();
   zeichneUnterpunkte();
   setzeTerminModus(modus);
   dT.returnValue = "";
@@ -1445,6 +1460,8 @@ function externUmschalten() {
   const ansicht = terminModus === "ansicht" && !!bearbeiteterTermin;
   $("#t-wer-bereich").hidden = ansicht || !$("#t-extern").checked;
   $("#t-schichten-schalter").hidden = $("#t-extern").checked;
+  $("#t-ohne-datum-zeile").hidden = $("#t-extern").checked;
+  ohneDatumUmschalten();
   $("#t-uebernehmen").hidden = !(ansicht && bearbeiteterTermin?.extern && !istVerknuepft(bearbeiteterTermin));
   // Ein Termin, der selbst externe Termine sammelt, wird nicht seinerseits verknüpft
   $("#t-verknuepft").hidden = !ansicht || $("#t-extern").checked || !verknuepfteVon(bearbeiteterTermin.id).length;
@@ -1456,7 +1473,7 @@ function eigeneTerminOptionen(t) {
   const grenze = isoTag(new Date(Date.now() - 30 * 86400000));
   const abstand = (x) => Math.abs(alsDatum(x.datum) - alsDatum(bezug));
   const liste = S.termine
-    .filter((x) => !x.extern && x.id !== t?.id && ((x.bis_datum || x.datum) >= grenze || x.id === t?.gehoert_zu))
+    .filter((x) => !x.extern && x.datum && x.id !== t?.id && ((x.bis_datum || x.datum) >= grenze || x.id === t?.gehoert_zu))
     .sort((a, b) => abstand(a) - abstand(b) || a.datum.localeCompare(b.datum));
   $("#t-gehoert").innerHTML =
     `<option value="">— nicht verknüpft —</option>` +
@@ -1641,9 +1658,11 @@ dT.addEventListener("close", async () => {
     await neuLadenUndZeichnen();
     return terminVon(bearbeiteterTermin.id) && oeffneTermin(terminVon(bearbeiteterTermin.id));
   }
-  const datum = $("#t-datum").value;
-  let bis = $("#t-bis").value || null;
-  const start = $("#t-ganztags").checked ? null : $("#t-start").value || null;
+  const ohneDatum = !extern && $("#t-ohne-datum").checked;
+  if (ohneDatum && !$("#t-projekt").value) { meldung("Termine ohne Datum gehören zu einem Projekt. Bitte wähle unten ein Projekt aus.", true); return wiederOeffnen(dT); }
+  const datum = ohneDatum ? null : $("#t-datum").value;
+  let bis = ohneDatum ? null : $("#t-bis").value || null;
+  const start = ohneDatum || $("#t-ganztags").checked ? null : $("#t-start").value || null;
   const ende = start ? $("#t-ende").value || null : null;
   if (bis && bis < datum) { meldung("Der letzte Tag liegt vor dem ersten Tag.", true); return wiederOeffnen(dT); }
   if (bis === datum) bis = null;
@@ -1659,7 +1678,7 @@ dT.addEventListener("close", async () => {
   }
   // Ohne eigene Uhrzeit gilt die Zeit von der ersten bis zur letzten Schicht
   let start2 = start, ende2 = ende;
-  if (mitSchichten && !start && !$("#t-ganztags").checked) {
+  if (mitSchichten && !start && !ohneDatum && !$("#t-ganztags").checked) {
     const zeiten = entwurfSchichten.map((x) => [x.start_zeit, x.end_zeit]).flat().sort();
     start2 = zeiten[0]; ende2 = zeiten[zeiten.length - 1];
   }
@@ -1854,7 +1873,7 @@ function personenAuswahl(a) {
 function terminAuswahl(gewaehlt) {
   // Kommende Termine und die der letzten 30 Tage, dazu der aktuell gewählte
   const grenze = isoTag(new Date(Date.now() - 30 * 86400000));
-  const liste = S.termine.filter((t) => (t.bis_datum || t.datum) >= grenze || t.id === gewaehlt);
+  const liste = S.termine.filter((t) => !t.datum || (t.bis_datum || t.datum) >= grenze || t.id === gewaehlt);
   $("#a-termin").innerHTML =
     `<option value="">— keinem Termin —</option>` +
     liste.map((t) => `<option value="${t.id}">${esc(kurzesDatum(t.datum))} – ${esc(t.titel)}${t.extern ? " (extern)" : ""}</option>`).join("") +
@@ -2034,6 +2053,7 @@ function zeichneProjekte() {
         wer ? `👤 ${esc(wer)}${x.zustaendig === S.userId ? " (ich)" : ""}` : "",
         z.naechster ? `📅 nächster Termin: ${esc(langesDatum(z.naechster.datum))}` : "",
         z.letzter ? `📅 letzter Termin: ${esc(langesDatum(z.letzter.datum))}` : "",
+        !z.naechster && !z.letzter && z.termine.some((t) => !t.datum) ? "📅 Termin in Planung" : "",
         z.naechster && z.punkteNaechster.length ? `☑ ${z.punkteNaechsterErledigt} von ${z.punkteNaechster.length}` : "",
         !z.freie.length && !z.termine.length ? "noch leer" : "",
         x.abgeschlossen ? "✔ abgeschlossen" : "",
@@ -2069,7 +2089,7 @@ function zeichneProjekte() {
     if (S.projektArchiv) {
       // Archiv: zuletzt aktive Projekte zuerst, nach Jahr gegliedert
       const zuletzt = (x) => {
-        const t = projektZahlen(x).termine.map((y) => y.bis_datum || y.datum).sort().pop();
+        const t = projektZahlen(x).termine.map((y) => y.bis_datum || y.datum).filter(Boolean).sort().pop();
         const u = (x.updated_at || x.created_at || "").slice(0, 10);
         return [t, u].filter(Boolean).sort().pop() || "";
       };
@@ -2105,8 +2125,9 @@ function zeichneProjekte() {
   detail.hidden = false;
   const z = projektZahlen(p);
   const h = heute();
-  const kommende = z.termine.filter((t) => (t.bis_datum || t.datum) >= h).sort(nachText("datum"));
-  const vergangene = z.termine.filter((t) => (t.bis_datum || t.datum) < h).sort(nachText("datum")).reverse();
+  const kommende = z.termine.filter((t) => t.datum && (t.bis_datum || t.datum) >= h).sort(nachText("datum"));
+  const vergangene = z.termine.filter((t) => t.datum && (t.bis_datum || t.datum) < h).sort(nachText("datum")).reverse();
+  const inPlanung = z.termine.filter((t) => !t.datum).sort(nachText("titel"));
   const offen = z.freie.filter((a) => a.status !== "erledigt").sort(nachPosition);
   S.listen["projekt-offen"] = offen.map((a) => a.id);
   const fertig = z.freie.filter((a) => a.status === "erledigt");
@@ -2133,8 +2154,10 @@ function zeichneProjekte() {
       <h2>Termine</h2>
       <button class="knopf haupt breit" data-aktion="projekt-termin">＋ Termin für dieses Projekt</button>
       <div style="margin-top:.8rem">
-        ${kommende.map((t) => terminKarte(t, { mitProjekt: false })).join("") || `<p class="leer">Keine kommenden Termine.</p>`}
+        ${kommende.map((t) => terminKarte(t, { mitProjekt: false })).join("") || (inPlanung.length ? "" : `<p class="leer">Keine kommenden Termine.</p>`)}
       </div>
+      ${inPlanung.length ? `<h3 class="planung-kopf">In Planung <span class="klein">– noch ohne Datum</span></h3>
+        ${inPlanung.map((t) => terminKarte(t, { mitProjekt: false })).join("")}` : ""}
       ${vergangene.length ? `<details class="einklappen"><summary>Vergangene Termine (${vergangene.length})</summary>
         ${vergangene.map((t) => terminKarte(t, { mitMarke: false, mitProjekt: false })).join("")}</details>` : ""}
     </section>
@@ -2265,7 +2288,7 @@ function oeffneTerminDuplizieren(t) {
   if (!t) return;
   duplQuelle = t;
   // Vorschlag: eine Woche später, aber nicht in der Vergangenheit
-  let vorschlag = plusTage(t.datum, 7);
+  let vorschlag = t.datum ? plusTage(t.datum, 7) : heute();
   while (vorschlag < heute()) vorschlag = plusTage(vorschlag, 7);
   const n = unterpunkteVon(t.id).length;
   const teile = [
@@ -2315,7 +2338,7 @@ function oeffneProjektDuplizieren(p) {
   if (!p) return;
   duplProjekt = p;
   const z = projektZahlen(p);
-  const termineDaten = z.termine.map((t) => t.datum).sort();
+  const termineDaten = z.termine.map((t) => t.datum).filter(Boolean).sort();
   const fristen = z.aufgaben.map((a) => a.faellig).filter(Boolean).sort();
   duplAnker = termineDaten[0] || fristen[0] || null;
 

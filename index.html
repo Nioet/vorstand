@@ -244,7 +244,10 @@
 
       <label for="t-datum">Datum</label>
       <input id="t-datum" type="date" required>
+      <label class="haken" id="t-ohne-datum-zeile"><input id="t-ohne-datum" type="checkbox"> Datum steht noch nicht fest</label>
+      <p id="t-ohne-datum-hinweis" class="klein" hidden>Der Termin ist dann „in Planung“ und steht nur beim Projekt, nicht in der Terminliste und nicht im Kalender.</p>
 
+      <div id="t-zeit-felder">
       <label class="haken"><input id="t-ganztags" type="checkbox"> Ganztägig (ohne Uhrzeit)</label>
 
       <div class="zeile zeiten">
@@ -257,6 +260,7 @@
         <label for="t-bis">Letzter Tag</label>
         <input id="t-bis" type="date">
       </details>
+      </div>
 
       <div id="t-schichten-schalter">
         <label class="haken"><input id="t-mit-schichten" type="checkbox"> Mit Schichten (z. B. Infostand)</label>
