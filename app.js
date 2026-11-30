@@ -2030,8 +2030,18 @@ function projektZahlen(p) {
   const freie = aufgaben.filter((a) => !a.termin_id);
   const freieErledigt = freie.filter((a) => a.status === "erledigt").length;
   const punkteNaechster = naechster ? unterpunkteVon(naechster.id) : [];
+  // Für den Balken in der Übersicht: Aufgaben ohne Termin, die des nächsten Termins und
+  // die von vergangenen Terminen, die noch nicht abgeschlossen sind
+  const terminZaehlt = (t) => {
+    if (!t || !t.datum) return false;
+    if (t.id === naechster?.id) return true;
+    return (t.bis_datum || t.datum) < h && unterpunkteVon(t.id).some((a) => a.status !== "erledigt");
+  };
+  const aktuell = aufgaben.filter((a) => !a.termin_id || terminZaehlt(termine.find((t) => t.id === a.termin_id)));
+  const aktuellErledigt = aktuell.filter((a) => a.status === "erledigt").length;
   return {
     aufgaben, erledigt, offen: aufgaben.length - erledigt, termine, naechster, letzter,
+    aktuell, aktuellErledigt, aktuellOffen: aktuell.length - aktuellErledigt,
     freie, freieErledigt, freieOffen: freie.length - freieErledigt,
     punkteNaechster, punkteNaechsterErledigt: punkteNaechster.filter((a) => a.status === "erledigt").length,
   };
@@ -2075,7 +2085,7 @@ function zeichneProjekte() {
         <strong>📁 ${esc(x.name)}</strong>
         ${x.beschreibung ? `<span class="beschreibung">${esc(x.beschreibung.length > 120 ? x.beschreibung.slice(0, 120) + " …" : x.beschreibung)}</span>` : ""}
         ${meta ? `<span class="meta">${meta}</span>` : ""}
-        ${z.offen ? fortschritt(z.erledigt, z.aufgaben.length, z.aufgaben.length === 1 ? "Aufgabe erledigt" : "Aufgaben erledigt") : ""}
+        ${z.aktuellOffen ? fortschritt(z.aktuellErledigt, z.aktuell.length, z.aktuell.length === 1 ? "Aufgabe erledigt" : "Aufgaben erledigt") : ""}
       </button>
       <button class="dupl-knopf" data-dupl-projekt="${x.id}" aria-label="Projekt „${esc(x.name)}“ duplizieren" title="Duplizieren">＋</button></div>`;
     };
