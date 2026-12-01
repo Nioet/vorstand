@@ -148,7 +148,11 @@ input:focus, select:focus, textarea:focus, button:focus-visible, a:focus-visible
   display: flex;
   gap: 4px;
   padding: 6px;
-  background: rgba(255, 255, 255, .82);
+  /* Safari ab iOS 26 färbt den Bereich unter seiner Adressleiste mit der background-color
+     fester Elemente am unteren Rand ein. Deshalb Hintergrundfarbe transparent und die
+     Fläche als Verlauf (background-image), den Safari dafür nicht heranzieht. */
+  background-color: transparent;
+  background-image: linear-gradient(rgba(255, 255, 255, .82), rgba(255, 255, 255, .82));
   -webkit-backdrop-filter: blur(18px) saturate(1.6);
   backdrop-filter: blur(18px) saturate(1.6);
   border-radius: var(--r-karte);
