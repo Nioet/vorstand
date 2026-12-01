@@ -10,9 +10,9 @@
   <link rel="apple-touch-icon" href="icon-192.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Vorstand">
-  <link rel="stylesheet" href="style.css?v=20261201b">
+  <link rel="stylesheet" href="style.css?v=20261201c">
   <script src="config.js"></script>
-  <script type="module" src="app.js?v=20261201b"></script>
+  <script type="module" src="app.js?v=20261201c"></script>
 </head>
 <body>
   <!-- Ladeanzeige -->
@@ -206,10 +206,12 @@
     </main>
 
     <nav class="leiste" aria-label="Bereiche">
-      <button data-seite="termine" class="aktiv"><span aria-hidden="true">📅</span>Termine</button>
-      <button data-seite="aufgaben"><span aria-hidden="true">✅</span>Aufgaben</button>
-      <button data-seite="projekte"><span aria-hidden="true">📁</span>Projekte</button>
-      <button data-seite="mehr"><span aria-hidden="true">☰</span>Mehr</button>
+      <div class="dock">
+        <button data-seite="termine" class="aktiv"><span aria-hidden="true">📅</span>Termine</button>
+        <button data-seite="aufgaben"><span aria-hidden="true">✅</span>Aufgaben</button>
+        <button data-seite="projekte"><span aria-hidden="true">📁</span>Projekte</button>
+        <button data-seite="mehr"><span aria-hidden="true">☰</span>Mehr</button>
+      </div>
     </nav>
   </div>
 
