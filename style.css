@@ -159,8 +159,10 @@ input:focus, select:focus, textarea:focus, button:focus-visible, a:focus-visible
   display: flex;
   gap: 4px;
   padding: 6px;
-  background-color: transparent;
-  background-image: linear-gradient(rgba(255, 255, 255, .82), rgba(255, 255, 255, .82));
+  /* In der Farbe des Seitenhintergrunds: Übernimmt Safari (iOS 26) die Dock-Farbe für den
+     Bereich unter seiner Adressleiste, passt sie dort zum Hintergrund und fällt nicht auf */
+  background: rgba(245, 241, 233, .92);
+  background: color-mix(in srgb, var(--sand) 92%, transparent);
   -webkit-backdrop-filter: blur(18px) saturate(1.6);
   backdrop-filter: blur(18px) saturate(1.6);
   border-radius: var(--r-karte);
