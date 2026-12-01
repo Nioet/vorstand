@@ -135,7 +135,7 @@ input:focus, select:focus, textarea:focus, button:focus-visible, a:focus-visible
 .inhalt {
   max-width: 64rem;
   margin: 0 auto;
-  padding: 1rem 1rem calc(6.5rem + env(safe-area-inset-bottom));
+  padding: 1rem 1rem calc(7.3rem + env(safe-area-inset-bottom));
 }
 .seite > .knopf.haupt.breit:first-child { margin-top: 0; margin-bottom: 1rem; }
 
@@ -145,11 +145,13 @@ input:focus, select:focus, textarea:focus, button:focus-visible, a:focus-visible
    in der Farbe eines festen Elements am unteren Rand ein. */
 .leiste {
   position: fixed;
-  left: 0; right: 0; bottom: 0;
+  /* deutlich Abstand zum unteren Rand: Safari (iOS 26) behandelt feste Elemente direkt am
+     Rand als Leiste, füllt den Bereich darunter einfarbig und schneidet den Inhalt ab */
+  left: 0; right: 0; bottom: calc(1.4rem + env(safe-area-inset-bottom));
   display: flex;
   justify-content: center;
   /* Dock liegt seitlich zwischen Seitenrand und Inhalt (Inhalt hat 1rem Abstand) */
-  padding: 0 .5rem calc(.6rem + env(safe-area-inset-bottom));
+  padding: 0 .5rem;
   background: none;
   pointer-events: none;
   z-index: 10;
@@ -365,7 +367,7 @@ dialog details summary { cursor: pointer; color: var(--tanne); font-weight: 600;
 .meldung {
   position: fixed;
   left: 50%;
-  bottom: calc(6rem + env(safe-area-inset-bottom));
+  bottom: calc(6.8rem + env(safe-area-inset-bottom));
   transform: translateX(-50%);
   background: var(--text);
   color: var(--weiss);
