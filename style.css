@@ -1130,3 +1130,21 @@ h1, h2, h3, .dialog-kopf h2, .termin-text strong, .te-titel, .punkt-titel,
 .datum-block.datum-offen .wt { font-size: .7rem; }
 .planung-kopf { margin: 1.1rem 0 .5rem; font-size: 1rem; }
 .planung-kopf .klein { font-weight: 400; color: var(--grau); }
+
+/* Notizen zum Termin */
+.notizen-bereich { margin-top: 1.1rem; }
+.notiz-liste { list-style: none; margin: .4rem 0 .5rem; padding: 0; display: flex; flex-direction: column; gap: .45rem; }
+.notiz-eintrag {
+  display: flex; align-items: flex-start; gap: .4rem;
+  background: var(--weiss); border-radius: var(--r-innen); padding: .6rem .3rem .6rem .85rem;
+}
+.notiz-eintrag.bearbeiten { flex-direction: column; align-items: stretch; padding: .5rem; }
+.notiz-inhalt { flex: 1; min-width: 0; }
+.notiz-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.notiz-meta { display: block; margin-top: .2rem; font-size: .8rem; color: var(--grau); }
+.notiz-knoepfe { display: flex; gap: 0; flex-shrink: 0; margin-top: -.35rem; }
+.notiz-knoepfe .punkt-pfeil { border: none; background: none; font-size: 1rem; width: 2.4rem; height: 2.4rem; }
+.notiz-knoepfe .punkt-weg { width: 2.4rem; height: 2.4rem; }
+.notiz-feld { width: 100%; min-height: 4.5rem; }
+#t-neue-notiz { resize: none; min-height: 2.85rem; line-height: 1.35; }
+.notiz-zahl { font-size: .9rem; color: var(--grau); }

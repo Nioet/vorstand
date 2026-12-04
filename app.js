@@ -274,19 +274,21 @@ async function ladeProfile() {
 }
 
 async function ladeInhalte() {
-  const [t, a, p, r, sc, se] = await Promise.all([
+  const [t, a, p, r, sc, se, no] = await Promise.all([
     sb.from("termine").select("*").order("datum").order("start_zeit", { nullsFirst: true }),
     sb.from("aufgaben").select("*").order("position", { nullsFirst: false }).order("created_at"),
     sb.from("projekte").select("*").order("name"),
     sb.from("rueckmeldungen").select("termin_id,person,dabei"),
     sb.from("schichten").select("id,termin_id,start_zeit,end_zeit,plaetze").order("start_zeit"),
     sb.from("schicht_eintraege").select("id,schicht_id,person,name,created_at").order("created_at"),
+    sb.from("notizen").select("id,termin_id,text,von,created_at,updated_at").order("created_at"),
   ]);
   // Rückmeldungen und Schichten sind Zusatz: Fehlt eine Tabelle o. Ä., läuft der Rest trotzdem
   S.rueckmeldungen = r.error ? [] : r.data;
   S.schichten = sc.error ? [] : sc.data;
   S.schichtEintraege = se.error ? [] : se.data;
-  for (const x of [r, sc, se]) if (x.error) console.error(x.error);
+  S.notizen = no.error ? [] : no.data;
+  for (const x of [r, sc, se, no]) if (x.error) console.error(x.error);
   if (t.error) throw t.error;
   if (a.error) throw a.error;
   if (p.error) throw p.error;
@@ -375,6 +377,7 @@ function starteLive() {
     .on("postgres_changes", { event: "*", schema: "public", table: "rueckmeldungen" }, nachladen)
     .on("postgres_changes", { event: "*", schema: "public", table: "schichten" }, nachladen)
     .on("postgres_changes", { event: "*", schema: "public", table: "schicht_eintraege" }, nachladen)
+    .on("postgres_changes", { event: "*", schema: "public", table: "notizen" }, nachladen)
     .subscribe();
 }
 function stoppeLive() {
@@ -575,7 +578,7 @@ $("#archiv-kopieren").addEventListener("click", async () => {
 // ------------------------------------------------------------------
 const FELDNAMEN = {
   titel: "Titel", name: "Name", datum: "Datum", bis_datum: "Enddatum", start_zeit: "Uhrzeit", end_zeit: "Uhrzeit",
-  ort: "Ort", beschreibung: "Notiz", projekt_id: "Projekt", zustaendig: "Zuständig", zustaendig_extern: "Zuständig",
+  ort: "Ort", beschreibung: "Beschreibung", projekt_id: "Projekt", zustaendig: "Zuständig", zustaendig_extern: "Zuständig",
   faellig: "Frist", faellig_zeit: "Frist", termin_id: "Termin", status: "Status", extern: "extern", gehoert_zu: "Verknüpfung",
   abgeschlossen: "abgeschlossen", in_planung: "in Planung", link: "Link", mit_schichten: "Schichten",
 };
@@ -587,6 +590,10 @@ function protokollSatz(e) {
   if (e.art === "Rückmeldung") {
     const was = { zugesagt: "zugesagt", abgesagt: "abgesagt", "zurückgenommen": "die Rückmeldung zurückgenommen" }[e.aktion] || e.aktion;
     return e.aktion === "zurückgenommen" ? `${wer} hat bei ${titel} ${was}` : `${wer} hat für ${titel} ${was}`;
+  }
+  if (e.art === "Notiz") {
+    const was = { "hinzugefügt": "eine Notiz hinzugefügt", "geändert": "eine Notiz geändert", "gelöscht": "eine Notiz gelöscht" }[e.aktion] || e.aktion;
+    return `${wer} hat bei ${titel} ${was}${e.kontext ? `: „${e.kontext}${e.kontext.length >= 80 ? " …" : ""}“` : ""}`;
   }
   if (e.art === "Schicht") {
     const wen = e.felder?.length ? e.felder[0] : "sich";   // Helfer ohne App stehen mit Namen im Feld "felder"
@@ -625,7 +632,7 @@ let protokollEintraege = [];
 // Eintrag aus dem Protokoll öffnen
 function oeffneAusProtokoll(e) {
   const weg = () => meldung("Das gibt es inzwischen nicht mehr.", true);
-  if (e.art === "Termin" || e.art === "Rückmeldung" || e.art === "Schicht") {
+  if (e.art === "Termin" || e.art === "Rückmeldung" || e.art === "Schicht" || e.art === "Notiz") {
     const t = terminVon(e.objekt_id);
     return t ? oeffneTermin(t) : weg();
   }
@@ -708,6 +715,7 @@ function zeichneAlles() {
   zeichneProjekte();
   zeichneMehr();
   if (dT.open) zeichneUnterpunkte();
+  if (dT.open && !notizInBearbeitung) zeichneNotizen(); // eine gerade bearbeitete Notiz nicht überschreiben
 }
 
 // Alle Klicks im Inhalt an einer Stelle: Karten, Knöpfe, Aktionen
@@ -1132,6 +1140,7 @@ function terminKarte(t, { mitMarke = true, mitProjekt = true } = {}) {
       ${t.ort ? `<span class="ort zeile-block">📍 ${esc(t.ort)}</span>` : ""}
       ${rueckText ? `<span class="rueck zeile-block" title="Rückmeldungen">${rueckText}</span>` : ""}
       ${t.beschreibung ? `<span class="notiz zeile-block">${esc(t.beschreibung.length > 140 ? t.beschreibung.slice(0, 140) + " …" : t.beschreibung)}</span>` : ""}
+      ${notizenVon(t.id).length ? `<span class="notiz-zahl zeile-block">💬 ${notizenVon(t.id).length === 1 ? "1 Notiz" : `${notizenVon(t.id).length} Notizen`}</span>` : ""}
       ${etiketten ? `<span class="etiketten">${etiketten}</span>` : ""}
     </span>${punkte.length ? fortschritt(fertig, punkte.length) : ""}</button>
     <button class="dupl-knopf" data-dupl-termin="${t.id}" aria-label="Termin „${esc(t.titel)}“ duplizieren" title="Duplizieren">＋</button></div>`;
@@ -1338,6 +1347,9 @@ let terminModus = "ansicht";
 function oeffneTermin(t = null, vorgabe = {}, modus = t ? "ansicht" : "bearbeiten") {
   bearbeiteterTermin = t;
   entwurfPunkte = [];
+  entwurfNotizen = [];
+  notizInBearbeitung = null;
+  $("#t-neue-notiz").value = "";
   punkteSortieren = false;
   terminModus = modus;
   $("#t-extern").checked = !!t?.extern;
@@ -1388,6 +1400,10 @@ function setzeTerminModus(modus) {
   const aufgaben = $("#t-aufgaben");
   (ansicht ? $("#t-aufgaben-oben") : $("#t-aufgaben-platz")).before(aufgaben);
   aufgaben.hidden = !!t && !ansicht;
+  // Notizen folgen den Aufgaben
+  aufgaben.after($("#t-notizen"));
+  $("#t-notizen").hidden = aufgaben.hidden;
+  zeichneNotizen();
   $("#t-bearbeiten").hidden = !ansicht;
   $("#t-knoepfe").hidden = ansicht;
   $("#t-loeschen").hidden = ansicht || !t || importiert;
@@ -1551,6 +1567,95 @@ function terminInfo(t, ansicht = false) {
     <p class="klein ti-hinweis">Kommt automatisch von der Website des Kreisverbands und wird stündlich aktualisiert.${ansicht ? "" : " Hier haltet ihr fest, wer hingeht und wozu er gehört."}</p>`;
 }
 
+// ------------------------------------------------------------------
+//  Notizen zum Termin: einzelne Einträge mit Verfasser und Zeitpunkt
+// ------------------------------------------------------------------
+let entwurfNotizen = [];        // Notizen eines noch nicht gespeicherten Termins
+let notizInBearbeitung = null;  // id der Notiz, die gerade bearbeitet wird
+const notizenVon = (terminId) => (S.notizen || []).filter((n) => n.termin_id === terminId);
+const fmtNotizZeit = new Intl.DateTimeFormat("de-DE", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+const notizZeit = (z) => { const d = new Date(z); return Number.isNaN(d.getTime()) ? "gerade eben" : esc(fmtNotizZeit.format(d)); };
+const darfNotiz = (n) => n.von === S.userId || !!S.ich?.admin;
+
+function zeichneNotizen() {
+  const liste = $("#t-notiz-liste");
+  if (!bearbeiteterTermin) {
+    liste.innerHTML = entwurfNotizen
+      .map((text, i) => `<li class="notiz-eintrag"><p class="notiz-text">${esc(text)}</p>
+        <div class="notiz-knoepfe"><button type="button" class="punkt-weg" data-notiz-entwurf-weg="${i}" aria-label="Entfernen">✕</button></div></li>`)
+      .join("");
+    return;
+  }
+  const notizen = notizenVon(bearbeiteterTermin.id);
+  liste.innerHTML = notizen.map((n) => {
+    const meta = `${esc(nameVon(n.von) || "Jemand")} · ${notizZeit(n.created_at)}${n.updated_at ? " · bearbeitet" : ""}`;
+    if (n.id === notizInBearbeitung) {
+      return `<li class="notiz-eintrag bearbeiten">
+        <textarea class="notiz-feld" data-notiz-feld="${n.id}" rows="3" aria-label="Notiz bearbeiten">${esc(n.text)}</textarea>
+        <div class="knopf-reihe"><button type="button" class="knopf klein" data-notiz-abbrechen>Abbrechen</button>
+        <button type="button" class="knopf klein haupt" data-notiz-speichern="${n.id}">Speichern</button></div></li>`;
+    }
+    const knoepfe = darfNotiz(n)
+      ? `<div class="notiz-knoepfe"><button type="button" class="punkt-pfeil" data-notiz-bearbeiten="${n.id}" aria-label="Notiz bearbeiten" title="Bearbeiten">✏️</button>
+         <button type="button" class="punkt-weg" data-notiz-weg="${n.id}" aria-label="Notiz löschen" title="Löschen">✕</button></div>`
+      : "";
+    return `<li class="notiz-eintrag"><div class="notiz-inhalt"><p class="notiz-text">${esc(n.text)}</p><span class="notiz-meta">${meta}</span></div>${knoepfe}</li>`;
+  }).join("");
+}
+
+async function notizHinzufuegen() {
+  const feld = $("#t-neue-notiz");
+  const text = feld.value.trim();
+  if (!text) return feld.focus();
+  feld.value = "";
+  notizFeldHoehe(feld);
+  if (!bearbeiteterTermin) {
+    entwurfNotizen.push(text);
+    zeichneNotizen();
+    return feld.focus();
+  }
+  const { error } = await sb.from("notizen").insert({ text, termin_id: bearbeiteterTermin.id, von: S.userId });
+  if (error) { console.error(error); feld.value = text; return meldung("Notiz konnte nicht gespeichert werden.", true); }
+  await neuLadenUndZeichnen();
+}
+function notizFeldHoehe(feld) { feld.style.height = "auto"; feld.style.height = `${Math.min(feld.scrollHeight, 200)}px`; }
+$("#t-notiz-dazu").addEventListener("click", notizHinzufuegen);
+$("#t-neue-notiz").addEventListener("input", (e) => notizFeldHoehe(e.target));
+// Enter fügt hinzu (Umschalt+Enter für eine neue Zeile), statt den ganzen Termin zu speichern
+$("#t-neue-notiz").addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); notizHinzufuegen(); }
+});
+$("#t-notiz-liste").addEventListener("click", async (e) => {
+  const entwurfWeg = e.target.closest("[data-notiz-entwurf-weg]");
+  if (entwurfWeg) { entwurfNotizen.splice(Number(entwurfWeg.dataset.notizEntwurfWeg), 1); return zeichneNotizen(); }
+  const bearb = e.target.closest("[data-notiz-bearbeiten]");
+  if (bearb) {
+    notizInBearbeitung = bearb.dataset.notizBearbeiten;
+    zeichneNotizen();
+    const f = $(`[data-notiz-feld="${notizInBearbeitung}"]`);
+    if (f) { f.focus(); f.setSelectionRange(f.value.length, f.value.length); }
+    return;
+  }
+  if (e.target.closest("[data-notiz-abbrechen]")) { notizInBearbeitung = null; return zeichneNotizen(); }
+  const speichern = e.target.closest("[data-notiz-speichern]");
+  if (speichern) {
+    const id = speichern.dataset.notizSpeichern;
+    const text = $(`[data-notiz-feld="${id}"]`).value.trim();
+    if (!text) return meldung("Eine leere Notiz kann nicht gespeichert werden. Zum Entfernen auf ✕ tippen.", true);
+    const { error } = await sb.from("notizen").update({ text }).eq("id", id);
+    if (error) { console.error(error); return meldung("Ändern hat nicht geklappt.", true); }
+    notizInBearbeitung = null;
+    return neuLadenUndZeichnen();
+  }
+  const weg = e.target.closest("[data-notiz-weg]");
+  if (weg) {
+    if (!confirm("Diese Notiz löschen?")) return;
+    const { error } = await sb.from("notizen").delete().eq("id", weg.dataset.notizWeg);
+    if (error) { console.error(error); return meldung("Löschen hat nicht geklappt.", true); }
+    return neuLadenUndZeichnen();
+  }
+});
+
 function zeichneUnterpunkte() {
   const liste = $("#t-unterpunkte");
   if (!bearbeiteterTermin) {
@@ -1707,6 +1812,8 @@ dT.addEventListener("close", async () => {
   // Noch nicht hinzugefügter Text im Unterpunkt-Feld soll nicht verloren gehen
   const offen = $("#t-neuer-punkt").value.trim();
   if (offen && !bearbeiteterTermin) entwurfPunkte.push(offen);
+  const offeneNotiz = $("#t-neue-notiz").value.trim();
+  if (offeneNotiz && !bearbeiteterTermin) entwurfNotizen.push(offeneNotiz);
 
   let fehler, neueTerminId;
   if (bearbeiteterTermin) {
@@ -1720,11 +1827,16 @@ dT.addEventListener("close", async () => {
       const { error: e2 } = await sb.from("aufgaben").insert(entwurfPunkte.map((titel) => ({ titel, termin_id: data.id })));
       if (e2) meldung("Termin gespeichert, aber die Aufgaben nicht.", true);
     }
+    if (!error && entwurfNotizen.length) {
+      const { error: e3 } = await sb.from("notizen").insert(entwurfNotizen.map((text) => ({ text, termin_id: data.id, von: S.userId })));
+      if (e3) { console.error(e3); meldung("Termin gespeichert, aber die Notizen nicht.", true); }
+    }
   }
   if (fehler) { console.error(fehler); meldung("Speichern hat nicht geklappt. Bitte noch einmal versuchen.", true); return wiederOeffnen(dT); }
   await schichtenSpeichern(neueTerminId || bearbeiteterTermin.id, mitSchichten);
   meldung(bearbeiteterTermin ? "Termin gespeichert." : "Termin eingetragen.");
   entwurfPunkte = [];
+  entwurfNotizen = [];
   await neuLadenUndZeichnen();
   if (neueTerminId && nachAnlegen.termin) { const f = nachAnlegen.termin; nachAnlegen.termin = null; return f(neueTerminId); }
   // Danach die schlanke Ansicht zeigen – dort lassen sich gleich Aufgaben anlegen
@@ -2314,7 +2426,7 @@ function oeffneTerminDuplizieren(t) {
   const n = unterpunkteVon(t.id).length;
   const teile = [
     t.ort ? "Ort" : null,
-    t.beschreibung ? "Notiz" : null,
+    t.beschreibung ? "Beschreibung" : null,
     t.projekt_id ? "Projekt" : null,
     n ? `${n} Aufgabe${n === 1 ? "" : "n"}` : null,
   ].filter(Boolean);
@@ -2518,7 +2630,7 @@ $("#form-name").addEventListener("submit", async (e) => {
 // ------------------------------------------------------------------
 //  Datensicherung: herunterladen und wiederherstellen
 // ------------------------------------------------------------------
-const SICHERUNG_TABELLEN = ["projekte", "termine", "aufgaben", "schichten"]; // Reihenfolge wegen Verknüpfungen
+const SICHERUNG_TABELLEN = ["projekte", "termine", "aufgaben", "schichten", "notizen"]; // Reihenfolge wegen Verknüpfungen
 
 async function alleZeilen(tabelle) {
   const zeilen = [];

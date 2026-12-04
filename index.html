@@ -10,9 +10,9 @@
   <link rel="apple-touch-icon" href="icon-192.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Vorstand">
-  <link rel="stylesheet" href="style.css?v=20261201h">
+  <link rel="stylesheet" href="style.css?v=20261204b">
   <script src="config.js"></script>
-  <script type="module" src="app.js?v=20261201h"></script>
+  <script type="module" src="app.js?v=20261204b"></script>
 </head>
 <body>
   <!-- Ladeanzeige -->
@@ -145,7 +145,7 @@
 
         <div class="karte">
           <h2>Kalender zum Teilen</h2>
-          <p>Nur eure eigenen Termine mit Uhrzeit und Ort – ohne Aufgaben, Notizen und externe Termine. Diesen Link könnt ihr weitergeben, z. B. an Mitglieder oder auf die Website.</p>
+          <p>Nur eure eigenen Termine mit Uhrzeit und Ort – ohne Beschreibung, Aufgaben, Notizen und externe Termine. Diesen Link könnt ihr weitergeben, z. B. an Mitglieder oder auf die Website.</p>
           <button id="teilen-kopieren" class="knopf breit">Link kopieren</button>
         </div>
 
@@ -276,8 +276,8 @@
       <label for="t-ort">Wo?</label>
       <input id="t-ort" placeholder="Ort oder Video-Link">
 
-      <label for="t-notiz">Notiz</label>
-      <textarea id="t-notiz" rows="3" placeholder="z. B. Tagesordnung"></textarea>
+      <label for="t-notiz">Beschreibung</label>
+      <textarea id="t-notiz" rows="3" placeholder="z. B. Tagesordnung, Treffpunkt"></textarea>
 
       <label class="haken"><input id="t-extern" type="checkbox"> Externer Termin (organisieren andere)</label>
       </div>
@@ -314,6 +314,15 @@
           <button type="button" id="t-punkt-dazu" class="knopf haupt plus-knopf" aria-label="Aufgabe hinzufügen" title="Aufgabe hinzufügen">＋</button>
         </div>
         <p id="t-punkte-hinweis" class="klein"></p>
+      </div>
+
+      <div class="unterpunkte-bereich notizen-bereich" id="t-notizen">
+        <div class="bereich-kopf"><h3>Notizen</h3></div>
+        <ul id="t-notiz-liste" class="notiz-liste"></ul>
+        <div class="zeile neuer-punkt-zeile">
+          <textarea id="t-neue-notiz" rows="1" placeholder="Notiz hinzufügen" aria-label="Neue Notiz" enterkeyhint="done"></textarea>
+          <button type="button" id="t-notiz-dazu" class="knopf haupt plus-knopf" aria-label="Notiz hinzufügen" title="Notiz hinzufügen">＋</button>
+        </div>
       </div>
 
       <div id="t-aufgaben-platz"></div>
@@ -368,7 +377,7 @@
         <option value="erledigt">Erledigt</option>
       </select>
 
-      <label for="a-notiz">Notiz</label>
+      <label for="a-notiz">Beschreibung</label>
       <textarea id="a-notiz" rows="3"></textarea>
 
       <div class="dialog-knoepfe">
