@@ -12,18 +12,14 @@ create index if not exists notizen_termin_idx on public.notizen (termin_id, crea
 
 alter table public.notizen enable row level security;
 
-drop policy if exists "Vorstand sieht Notizen" on public.notizen;
 create policy "Vorstand sieht Notizen" on public.notizen
   for select to authenticated using ((select public.ist_vorstand()));
-drop policy if exists "Vorstand schreibt Notizen" on public.notizen;
 create policy "Vorstand schreibt Notizen" on public.notizen
   for insert to authenticated with check ((select public.ist_vorstand()) and von = (select auth.uid()));
-drop policy if exists "Eigene Notizen ändern" on public.notizen;
 create policy "Eigene Notizen ändern" on public.notizen
   for update to authenticated
   using ((select public.ist_vorstand()) and (von = (select auth.uid()) or (select public.ist_admin())))
   with check ((select public.ist_vorstand()) and (von = (select auth.uid()) or (select public.ist_admin())));
-drop policy if exists "Eigene Notizen löschen" on public.notizen;
 create policy "Eigene Notizen löschen" on public.notizen
   for delete to authenticated
   using ((select public.ist_vorstand()) and (von = (select auth.uid()) or (select public.ist_admin())));
@@ -45,7 +41,6 @@ begin
 end;
 $$;
 revoke all on function public.notiz_aendern() from public, anon, authenticated;
-drop trigger if exists notizen_aendern on public.notizen;
 create trigger notizen_aendern before update on public.notizen
   for each row execute function public.notiz_aendern();
 
@@ -73,7 +68,6 @@ begin
 end;
 $$;
 revoke all on function public.notiz_protokollieren() from public, anon, authenticated;
-drop trigger if exists notizen_protokollieren on public.notizen;
 create trigger notizen_protokollieren after insert or update or delete on public.notizen
   for each row execute function public.notiz_protokollieren();
 
