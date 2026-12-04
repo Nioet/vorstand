@@ -1397,11 +1397,12 @@ function setzeTerminModus(modus) {
   $("#t-felder").hidden = ansicht || importiert;
   $("#t-projekt-bereich").hidden = ansicht;
   // Aufgaben: in der Ansicht direkt unter den Infos, beim Anlegen unten; beim Bearbeiten ausgeblendet
+  // Reihenfolge in der Ansicht: Notizen, Aufgaben, Schichten
   const aufgaben = $("#t-aufgaben");
-  (ansicht ? $("#t-aufgaben-oben") : $("#t-aufgaben-platz")).before(aufgaben);
+  const anker = ansicht ? $("#t-schichten") : $("#t-aufgaben-platz");
+  anker.before($("#t-notizen"));
+  anker.before(aufgaben);
   aufgaben.hidden = !!t && !ansicht;
-  // Notizen folgen den Aufgaben
-  aufgaben.after($("#t-notizen"));
   $("#t-notizen").hidden = aufgaben.hidden;
   zeichneNotizen();
   $("#t-bearbeiten").hidden = !ansicht;
