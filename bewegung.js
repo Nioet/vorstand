@@ -19,12 +19,60 @@ function stapelZeichnen() {
   stapel.forEach((d, i) => d.classList.toggle("zurueck", i < stapel.length - 1));
 }
 const zeigen = HTMLDialogElement.prototype.showModal;
+const schliessen = HTMLDialogElement.prototype.close;
+// Ein Fenster, das gerade weggleitet, gilt für die App schon als geschlossen
+const offenNativ = Object.getOwnPropertyDescriptor(HTMLDialogElement.prototype, "open");
+Object.defineProperty(HTMLDialogElement.prototype, "open", {
+  configurable: true,
+  get() { return offenNativ.get.call(this) && !this.classList.contains("schliesst"); },
+  set(w) { offenNativ.set.call(this, w); },
+});
+const istOffen = (d) => offenNativ.get.call(d);
 HTMLDialogElement.prototype.showModal = function () {
   this.style.translate = "";
-  zeigen.call(this);
+  if (this.classList.contains("schliesst")) {          // wird gerade geschlossen: einfach wieder hereinholen
+    clearTimeout(this._schliessTimer);
+    this.classList.remove("schliesst");
+  }
+  if (!istOffen(this)) zeigen.call(this);
   if (!stapel.includes(this)) stapel.push(this);
   stapelZeichnen();
 };
+
+// Schließen mit Bewegung: erst gleitet das Fenster weg, dann wird es wirklich geschlossen
+// (dann erst kommt das close-Ereignis, an dem das Speichern hängt)
+HTMLDialogElement.prototype.close = function (wert) {
+  if (!istOffen(this)) return;
+  const echt = () => {
+    clearTimeout(this._schliessTimer);
+    this.classList.remove("schliesst");
+    if (istOffen(this)) wert === undefined ? schliessen.call(this) : schliessen.call(this, wert);
+  };
+  if (wenigBewegung() || this.classList.contains("schliesst")) return echt();
+  this.style.translate = "";
+  this.classList.add("schliesst");
+  const i = stapel.indexOf(this);                      // das Fenster darunter kommt schon nach vorn
+  if (i >= 0) stapel.splice(i, 1);
+  this.classList.remove("zurueck");
+  stapelZeichnen();
+  this._schliessTimer = setTimeout(echt, 360);
+};
+
+// Formulare mit method="dialog" und die Esc-Taste schließen sonst ohne Bewegung
+document.addEventListener("submit", (e) => {
+  const f = e.target;
+  if (!(f instanceof HTMLFormElement) || f.method !== "dialog") return;
+  const d = f.closest("dialog");
+  if (!d || wenigBewegung()) return;
+  e.preventDefault();
+  d.close(e.submitter?.value ?? "");
+}, true);
+document.addEventListener("cancel", (e) => {
+  const d = e.target;
+  if (!(d instanceof HTMLDialogElement) || wenigBewegung()) return;
+  e.preventDefault();
+  d.close();
+}, true);
 document.addEventListener("close", (e) => {
   const d = e.target;
   if (!(d instanceof HTMLDialogElement)) return;

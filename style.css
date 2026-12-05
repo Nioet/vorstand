@@ -1286,11 +1286,15 @@ dialog.zurueck { scale: .94; filter: brightness(.9); translate: 0 -.6rem; }
   transition: transform .45s var(--sheet-kurve), width .45s var(--sheet-kurve), height .45s var(--sheet-kurve), opacity .2s;
 }
 
-/* ---------- Knöpfe als Pillen (wie seit iOS 26), Kreis für reine Symbol-Knöpfe ---------- */
-.knopf { border-radius: 999px; }
+/* ---------- Pillen nur, wo sie konzentrisch bleiben ----------
+   Knöpfe direkt auf dem Seitenhintergrund werden Pillen; Pillen in Pillen (Umschalter, Dock)
+   sind von selbst konzentrisch. Knöpfe in Karten, Bereichen und Fenstern behalten den
+   inneren Radius (Kartenradius minus Abstand), damit sie zum Rahmen passen. */
+.inhalt :is([data-aktion="neuer-termin"], [data-aktion="neue-aufgabe"], [data-aktion="neues-projekt"],
+  [data-aktion="neue-planung"], [data-aktion="projekt-termin"], [data-aktion="projekt-aufgabe"],
+  [data-aktion="projekt-starten"], #archiv-mehr, #abmelden) { border-radius: 999px; }
 .umschalter { border-radius: 999px; }
 .umschalter button, .umschalter-marke { border-radius: 999px; }
-.plus-knopf { border-radius: 50%; }
 .leiste .dock { border-radius: 999px; }
 .leiste button, .dock-marke { border-radius: 999px; }
 
@@ -1306,3 +1310,13 @@ button .ico, .knopf .ico, a .ico, label .ico, .archiv-zugang-titel .ico, h2 .ico
 .seiten-kopf + .knopf.haupt.breit { margin-top: 0; margin-bottom: 1rem; }
 /* Pillen vertragen keinen Zeilenumbruch: Umschalter-Beschriftungen einzeilig */
 .umschalter button { flex: 1 1 auto; white-space: nowrap; padding: 0 .6rem; font-size: clamp(.8rem, 3.4vw, .95rem); }
+
+/* ---------- Fenster schließen: gleitet nach unten (Handy) bzw. blendet aus (Computer) ---------- */
+dialog.schliesst::backdrop { background-color: transparent; }
+@media (max-width: 40rem) {
+  dialog[open].schliesst { translate: 0 100%; }
+}
+@media (min-width: 40.01rem) {
+  dialog[open].schliesst { opacity: 0; scale: .96; }
+}
+dialog.schliesst { pointer-events: none; }
