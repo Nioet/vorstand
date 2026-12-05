@@ -885,7 +885,7 @@ function externKarte(t) {
         ...rueck,
         punkte.length ? `${ico("haken")} ${punkte.length - offen} von ${punkte.length}` : "",
       ])}</span>` : ""}
-    </span>
+    </span>${heuteDabei ? `<span class="marke te-marke">Heute</span>` : ""}
   </button>`;
 }
 
