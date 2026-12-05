@@ -1216,7 +1216,7 @@ h2, dialog h2, #termin-ueberschrift { letter-spacing: -.015em; }
 }
 .dock-ico .voll { fill: currentColor; stroke: none; }
 .dock-marke {
-  position: absolute; z-index: 0; top: 6px; bottom: 6px; left: 0;
+  position: absolute; z-index: 0; top: 0; left: 0;
   border-radius: calc(var(--r-karte) - 6px);
   background: var(--tanne);
   transition: transform .45s var(--sheet-kurve), width .45s var(--sheet-kurve), opacity .2s;
@@ -1275,3 +1275,34 @@ dialog.zurueck { scale: .94; filter: brightness(.9); translate: 0 -.6rem; }
   .leiste .dock { background: var(--weiss); box-shadow: 0 0 0 2px var(--text); }
   .termin, .projekt-karte { box-shadow: 0 0 0 1.5px var(--grau); }
 }
+
+/* ---------- Umschalter (Kommende/Vergangene, Meine/Alle …): Markierung gleitet ---------- */
+.umschalter { position: relative; }
+.umschalter button { position: relative; z-index: 1; background: none !important; transition: color .3s; }
+.umschalter button.aktiv { color: var(--weiss); }
+.umschalter-marke {
+  position: absolute; z-index: 0; top: 0; left: 0;
+  background: var(--tanne);
+  transition: transform .45s var(--sheet-kurve), width .45s var(--sheet-kurve), height .45s var(--sheet-kurve), opacity .2s;
+}
+
+/* ---------- Knöpfe als Pillen (wie seit iOS 26), Kreis für reine Symbol-Knöpfe ---------- */
+.knopf { border-radius: 999px; }
+.umschalter { border-radius: 999px; }
+.umschalter button, .umschalter-marke { border-radius: 999px; }
+.plus-knopf { border-radius: 50%; }
+.leiste .dock { border-radius: 999px; }
+.leiste button, .dock-marke { border-radius: 999px; }
+
+/* ---------- Symbole in Knöpfen ---------- */
+button .ico, .knopf .ico, a .ico, label .ico, .archiv-zugang-titel .ico, h2 .ico { opacity: 1; }
+.dialog-zu .ico { width: 1.2rem; height: 1.2rem; stroke-width: 2.2; vertical-align: middle; }
+.plus-knopf .ico, .dupl-knopf .ico { width: 1.35rem; height: 1.35rem; stroke-width: 2.2; vertical-align: middle; }
+.rz .ico, .rueck-zeichen .ico { stroke-width: 2.6; width: .95em; height: .95em; opacity: 1; }
+.punkt-pfeil .ico { width: 1.15rem; height: 1.15rem; vertical-align: middle; stroke-width: 2.2; }
+.ueberfaellig .ico { opacity: 1; }
+
+/* ---------- Abstände unter dem großen Titel ---------- */
+.seiten-kopf + .knopf.haupt.breit { margin-top: 0; margin-bottom: 1rem; }
+/* Pillen vertragen keinen Zeilenumbruch: Umschalter-Beschriftungen einzeilig */
+.umschalter button { flex: 1 1 auto; white-space: nowrap; padding: 0 .6rem; font-size: clamp(.8rem, 3.4vw, .95rem); }
