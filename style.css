@@ -1630,3 +1630,7 @@ dialog.schliesst { pointer-events: none; }
 }
 .filter-zeile .sortier-leiste .knopf.aktiv { background: var(--tanne); color: var(--weiss); }
 .filter-zeile { margin-bottom: 1rem; }
+/* „morgen fällig“ ist noch kein Zustand: neutrale Pille; Limette gibt es nur für heute */
+.bald.morgen { background: var(--sand); color: var(--text); }
+.ist-heute .bald.morgen { background: var(--weiss); }
+.termin.mit-balken.offen:not(.ist-heute):not(.ist-ueberfaellig) > .fortschritt-text > .fuellung { background: var(--grashalm); }

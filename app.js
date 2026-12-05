@@ -1163,7 +1163,15 @@ function terminKarte(t, { mitMarke = true, mitProjekt = true } = {}) {
   // Rahmen: alles erledigt = Hellgrün; heute oder vorbei mit offenen Aufgaben = Limette; ohne Aufgaben keiner
   const offen = punkte.length > 0 && !allesErledigt && (laeuft || (t.bis_datum || t.datum) < h);
   const rahmen = allesErledigt ? " alles-erledigt" : offen ? " offen" : "";
-  const zustand = laeuft ? " ist-heute" : (t.datum && (t.bis_datum || t.datum) < h && punkte.length && !allesErledigt) ? " ist-ueberfaellig" : "";
+  // Zustand: heute = Limette. Vorbei mit offenen Aufgaben: Magenta nur, wenn eine davon überfällig ist
+  // (oder keine eigene Frist hat – dann galt der Termin als Frist); heute fällig = Limette.
+  let zustand = "";
+  if (laeuft) zustand = " ist-heute";
+  else if (t.datum && (t.bis_datum || t.datum) < h && punkte.length && !allesErledigt) {
+    const offeneP = punkte.filter((a) => a.status !== "erledigt");
+    if (offeneP.some((a) => fristZustand(a) === "ist-ueberfaellig" || (!a.faellig && a.frist_abstand == null))) zustand = " ist-ueberfaellig";
+    else if (offeneP.some((a) => fristZustand(a) === "ist-heute")) zustand = " ist-heute";
+  }
   return `<div class="karte-zeile"><button class="termin${punkte.length ? " mit-balken" : ""}${rahmen}${zustand}" data-termin="${t.id}">${datumBlock(t.datum)}
     <span class="termin-text">
       <span class="plus-platz" aria-hidden="true"></span>
@@ -1207,7 +1215,7 @@ function fristText(a) {
   if (n < 0) return `<span class="ueberfaellig">${ico("warnung")} überfällig seit ${-n === 1 ? "gestern" : `${-n} Tagen`}</span>`;
   if (vorbei) return `<span class="ueberfaellig">${ico("warnung")} überfällig seit ${zeit}</span>`;
   if (n === 0) return `${ico("kalender")}\u00a0<span class="bald">heute ${zeit ? "bis " + zeit : "fällig"}</span>`;
-  if (n === 1) return `${ico("kalender")}\u00a0<span class="bald">morgen ${zeit ? "bis " + zeit : "fällig"}</span>`;
+  if (n === 1) return `${ico("kalender")}\u00a0<span class="bald morgen">morgen ${zeit ? "bis " + zeit : "fällig"}</span>`;
   return `${ico("kalender")} bis ${esc(langesDatum(a.faellig))}${zeit ? ", " + zeit : ""}`;
 }
 
