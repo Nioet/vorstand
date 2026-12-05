@@ -1497,7 +1497,7 @@ dialog.schliesst { pointer-events: none; }
 /* =====================================================================
    Zeitlicher Zustand: heute (stattfindend oder fällig) = Limette, überfällig = Magenta
    ===================================================================== */
-:root { --heute-grund: var(--sonne); --ueberfaellig-grund: #fbd3e6; --ueberfaellig-text: #a3005a; }
+:root { --heute-grund: var(--limette-kraeftig); --ueberfaellig-grund: var(--rot); --ueberfaellig-text: var(--weiss); }
 
 /* Fristen sind Aufgaben: nur heute Limette, überfällig Magenta, sonst neutral */
 .termin-extern.termin-frist { background: var(--weiss); color: var(--text); box-shadow: 0 1px 2px rgba(70,50,20,.06), 0 0 0 .5px rgba(70,50,20,.06); }
@@ -1507,44 +1507,58 @@ dialog.schliesst { pointer-events: none; }
 .termin-extern.ist-heute, .termin-extern.termin-frist.ist-heute { background: var(--heute-grund); color: var(--tanne); }
 .termin-extern.ist-heute .te-datum { background: rgba(255,255,255,.65); }
 .termin-extern.termin-frist.ist-ueberfaellig { background: var(--ueberfaellig-grund); color: var(--ueberfaellig-text); }
-.termin-extern.termin-frist.ist-ueberfaellig .te-datum { background: var(--rot); color: var(--weiss); }
-.termin-extern.termin-frist.ist-ueberfaellig .te-datum .wt, .termin-extern.termin-frist.ist-ueberfaellig .te-datum .tg { color: var(--weiss); }
+.termin-extern.termin-frist.ist-ueberfaellig .te-datum { background: var(--weiss); }
+.termin-extern.termin-frist.ist-ueberfaellig .te-datum .wt, .termin-extern.termin-frist.ist-ueberfaellig .te-datum .tg { color: var(--rot); }
 .termin-extern.termin-frist.ist-ueberfaellig .te-wer { color: var(--ueberfaellig-text); }
 
-/* Eigene Termine: die weiße Textfläche wird hinterlegt, der grüne Rahmen bleibt */
-.termin.ist-heute, .termin.ist-heute.mit-balken::before { background: var(--heute-grund); }
-.termin.ist-heute:not(.mit-balken) { background: var(--heute-grund); }
-.termin.ist-ueberfaellig.mit-balken::before, .termin.ist-ueberfaellig:not(.mit-balken) { background: var(--ueberfaellig-grund); }
-.termin.ist-heute .datum-block, .termin.ist-ueberfaellig .datum-block { background: rgba(255,255,255,.7); }
+/* Eigene Termine: Textfläche bleibt weiß, der Rahmen zeigt den Zustand */
+.termin.ist-heute.mit-balken { background: var(--heute-grund); }
+.termin.ist-heute.mit-balken > .fortschritt-text > .fuellung { background: var(--grashalm) !important; }
+.termin.ist-heute:not(.mit-balken) { border-color: var(--heute-grund); }
+.termin.ist-ueberfaellig.mit-balken { background: var(--ueberfaellig-grund); }
+.termin.ist-ueberfaellig.mit-balken > .fortschritt-text > .fuellung { background: #a3005a !important; }
+.termin.ist-ueberfaellig.mit-balken > .fortschritt-text > .label { color: var(--weiss); }
+.termin.ist-heute.mit-balken::before, .termin.ist-ueberfaellig.mit-balken::before { background: var(--weiss); }
 
 /* Aufgaben (Aufgaben-Seite und im Termin) */
 .aufgabe.ist-heute, .punkt.ist-heute { background: var(--heute-grund); }
 .aufgabe.ist-ueberfaellig, .punkt.ist-ueberfaellig { background: var(--ueberfaellig-grund); }
-.ist-ueberfaellig .ueberfaellig { color: var(--ueberfaellig-text); font-weight: 700; }
+.aufgabe.ist-ueberfaellig .meta .ueberfaellig, .punkt.ist-ueberfaellig .punkt-meta .ueberfaellig { color: var(--weiss); font-weight: 700; }
+.aufgabe.ist-ueberfaellig, .punkt.ist-ueberfaellig { color: var(--weiss); }
+.aufgabe.ist-ueberfaellig .meta, .punkt.ist-ueberfaellig .punkt-meta, .aufgabe.ist-ueberfaellig .titel-knopf { color: var(--weiss); }
+.aufgabe.ist-ueberfaellig .status-ring, .punkt.ist-ueberfaellig input[type=checkbox] { border-color: var(--weiss); }
+.aufgabe.ist-ueberfaellig .meta .ico, .punkt.ist-ueberfaellig .punkt-meta .ico { color: var(--weiss); }
+.aufgabe.ist-ueberfaellig .etikett { background: rgba(255,255,255,.9); }
+.aufgabe.ist-ueberfaellig .dupl-knopf { background: rgba(255,255,255,.9); }
 
 /* Kennzeichen auf hinterlegtem Grund weiß statt Limette */
 .ist-heute .bald, .ist-heute .marke { background: var(--weiss); }
 
-/* Überfällige Termine: Balkenfüllung in hellem Magenta statt Limette */
-.termin.ist-ueberfaellig.mit-balken.offen > .fortschritt-text > .fuellung { background: #f3a3c9; }
 
-/* ---------- Projektkacheln: einheitliche Höhe ----------
-   Beschreibung höchstens zwei Zeilen; am Computer sind alle Kacheln einer Reihe gleich hoch,
-   der Fortschrittsbalken sitzt immer unten. */
-.projekt-karte .beschreibung {
-  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+
+/* ---------- Projektkacheln: alle gleich groß ----------
+   Feste Höhe für jede Kachel (Handy und Computer), Inhalt oben, Balken unten.
+   Beschreibung und Angaben je höchstens zwei Zeilen. */
+.projekt-karte {
+  display: flex; flex-direction: column; justify-content: flex-start; align-items: stretch;
+  height: 13.6rem; overflow: hidden; margin-bottom: .7rem;
 }
+.projekt-karte .plus-platz { display: none !important; }
+/* Titelzeile so hoch wie der ＋-Knopf, damit die Beschreibung erst darunter beginnt */
+.projekt-karte > strong { padding-right: 3rem; flex: 0 0 auto; min-height: 2.45rem;
+  display: flex; align-items: center; gap: .35rem; overflow: hidden; white-space: nowrap; }
+.projekt-karte > strong .ico { flex: 0 0 auto; margin: 0; }
+.projekt-karte .beschreibung { margin-top: .2rem; }
+.projekt-karte .beschreibung, .projekt-karte .meta {
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; flex: 0 0 auto;
+}
+.projekt-karte > .fortschritt-text { margin-top: auto !important; flex: 0 0 auto; }
 @media (min-width: 52rem) {
-  #projekte-liste, #planung-liste { align-items: stretch; gap: 1rem; }
-  #projekte-liste > .karte-zeile, #planung-liste > .karte-zeile { height: 100%; margin: 0; }
-  #projekte-liste .projekt-karte, #planung-liste .projekt-karte { height: 100%; margin: 0; position: relative; }
-  #projekte-liste .projekt-karte:has(> .fortschritt-text), #planung-liste .projekt-karte:has(> .fortschritt-text) {
-    padding-bottom: calc(var(--abstand) + 2.1rem + .75rem);
-  }
-  #projekte-liste .projekt-karte > .fortschritt-text, #planung-liste .projekt-karte > .fortschritt-text {
-    position: absolute; left: var(--abstand); right: var(--abstand); bottom: var(--abstand); margin: 0; width: auto;
-  }
+  #projekte-liste, #planung-liste { gap: 1rem; }
+  #projekte-liste > .karte-zeile, #planung-liste > .karte-zeile { margin: 0; }
+  #projekte-liste .projekt-karte, #planung-liste .projekt-karte { margin: 0; }
 }
+
 @media (min-width: 52rem) {
   .projekt-abschnitt > [data-aktion="neue-planung"] { width: auto; display: inline-flex; align-items: center; gap: .4rem; padding: 0 1.4rem; margin-top: 1rem; }
 }
