@@ -197,8 +197,11 @@ const projektIdVonAufgabe = (a) => a.projekt_id || terminVon(a.termin_id)?.proje
 // Reihenfolge: eigene Position (automatisch nach Datum, von Hand änderbar)
 const nachPosition = (x, y) =>
   (x.position ?? Infinity) - (y.position ?? Infinity) || String(x.created_at).localeCompare(String(y.created_at));
+// „In Arbeit“ steht immer vor „Offen“, Erledigtes zuletzt; innerhalb davon die eigene Reihenfolge
+const STATUS_RANG = { in_arbeit: 0, offen: 1, erledigt: 2 };
+const nachStatusUndPosition = (x, y) => (STATUS_RANG[x.status] ?? 1) - (STATUS_RANG[y.status] ?? 1) || nachPosition(x, y);
 const unterpunkteVon = (terminId) =>
-  S.aufgaben.filter((a) => a.termin_id === terminId).sort(nachPosition);
+  S.aufgaben.filter((a) => a.termin_id === terminId).sort(nachStatusUndPosition);
 
 // ------------------------------------------------------------------
 //  Anmeldung per E-Mail-Code (kein Passwort)
@@ -1954,6 +1957,7 @@ function zeichneAufgaben() {
   const dringend = liste
     .filter((a) => fristZustand(a))
     .sort((x, y) => (fristZustand(x) === fristZustand(y) ? 0 : fristZustand(x) === "ist-ueberfaellig" ? -1 : 1)
+      || (STATUS_RANG[x.status] ?? 1) - (STATUS_RANG[y.status] ?? 1)
       || `${x.faellig}${x.faellig_zeit || ""}`.localeCompare(`${y.faellig}${y.faellig_zeit || ""}`));
   $("#aufgaben-dringend").innerHTML = dringend.length
     ? `<h2 class="monat">Heute und überfällig <span class="anzahl">${dringend.length}</span></h2>
@@ -2322,7 +2326,7 @@ function zeichneProjekte() {
   const kommende = z.termine.filter((t) => t.datum && (t.bis_datum || t.datum) >= h).sort(nachText("datum"));
   const vergangene = z.termine.filter((t) => t.datum && (t.bis_datum || t.datum) < h).sort(nachText("datum")).reverse();
   const inPlanung = z.termine.filter((t) => !t.datum).sort(nachText("titel"));
-  const offen = z.freie.filter((a) => a.status !== "erledigt").sort(nachPosition);
+  const offen = z.freie.filter((a) => a.status !== "erledigt").sort(nachStatusUndPosition);
   S.listen["projekt-offen"] = offen.map((a) => a.id);
   const fertig = z.freie.filter((a) => a.status === "erledigt");
   const hatUnterpunkte = z.aufgaben.length > z.freie.length;

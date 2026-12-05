@@ -1634,3 +1634,5 @@ dialog.schliesst { pointer-events: none; }
 .bald.morgen { background: var(--sand); color: var(--text); }
 .ist-heute .bald.morgen { background: var(--weiss); }
 .termin.mit-balken.offen:not(.ist-heute):not(.ist-ueberfaellig) > .fortschritt-text > .fuellung { background: var(--grashalm); }
+.aufgabe .meta .bald.morgen, .punkt-meta .bald.morgen { background: var(--sand); color: var(--text); }
+.aufgabe.ist-heute .meta .bald.morgen, .punkt.ist-heute .punkt-meta .bald.morgen { background: var(--weiss); }
