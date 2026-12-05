@@ -51,6 +51,25 @@ const SYMBOLE = {
   ort: '<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>',
   personen: '<circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19c.6-3.2 2.9-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="16.8" cy="9.5" r="2.5"/><path d="M15.6 14.3c2.3-.4 4.4 1.1 4.9 4.2"/>',
   notiz: '<path d="M5 5h14a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 17h-8l-4.5 3.5V17H5a1.5 1.5 0 0 1-1.5-1.5v-9A1.5 1.5 0 0 1 5 5z"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  x: '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
+  check: '<path d="M5 12.5l4.5 4.5L19 7"/>',
+  hoch: '<path d="M12 19V5M6.5 10.5L12 5l5.5 5.5"/>',
+  runter: '<path d="M12 5v14M6.5 13.5L12 19l5.5-5.5"/>',
+  zurueck: '<path d="M14.5 5.5L8 12l6.5 6.5"/>',
+  extern: '<path d="M8 16L17 7M9.5 7H17v7.5"/>',
+  warnung: '<path d="M12 4.5l8.5 15h-17z"/><path d="M12 10.5v4"/><circle cx="12" cy="17.2" r=".6" class="voll"/>',
+  stift: '<path d="M4.5 19.5l1-4L15.8 5.2a2 2 0 0 1 2.9 0l.1.1a2 2 0 0 1 0 2.9L8.5 18.5z"/><path d="M14 7l3 3"/>',
+  sortieren: '<path d="M8 19V5M4.5 8.5L8 5l3.5 3.5M16 5v14M12.5 15.5L16 19l3.5-3.5"/>',
+  start: '<path d="M8.5 5.8v12.4a.8.8 0 0 0 1.2.7l9.6-6.2a.8.8 0 0 0 0-1.4L9.7 5.1a.8.8 0 0 0-1.2.7z"/>',
+  nehmen: '<circle cx="10" cy="8.5" r="3.5"/><path d="M3.5 20c.7-3.7 3.3-5.6 6.5-5.6 1.3 0 2.5.3 3.5.9M18 13v6M15 16h6"/>',
+  rueck: '<path d="M9 13.5L4.5 9 9 4.5"/><path d="M4.5 9H14a5.5 5.5 0 0 1 0 11h-3"/>',
+  wieder: '<path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4.5 4.5v4h4"/>',
+  archiv: '<rect x="3.5" y="4.5" width="17" height="4.5" rx="1.2"/><path d="M5 9v9a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 18V9M10 13h4"/>',
+  buch: '<path d="M12 6.8C10 5.3 7.5 4.8 4 4.8v13c3.5 0 6 .5 8 2 2-1.5 4.5-2 8-2v-13c-3.5 0-6 .5-8 2zM12 6.8v13"/>',
+  sichern: '<path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19.5h14"/>',
+  laden: '<path d="M12 15V4M7.5 8.5L12 4l4.5 4.5M5 19.5h14"/>',
+  ordner: '<path d="M3.5 7.5A2 2 0 0 1 5.5 5.5h3.8l2 2h7.2a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>',
   kalender: '<rect x="3.5" y="5" width="17" height="15.5" rx="3.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
   person: '<circle cx="12" cy="8.5" r="3.6"/><path d="M5 20c.8-3.9 3.6-6 7-6s6.2 2.1 7 6"/>',
   haken: '<rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M8 12.3l2.7 2.7L16.2 9.3"/>',
@@ -549,10 +568,10 @@ async function oeffneArchivText(id) {
   const original = $("#archiv-original");
   original.hidden = !t.link;
   if (t.link) original.href = t.link;
-  original.textContent = bz ? "Bei der BZ lesen ↗" : t.quelle === "hallo" ? "Im E-Paper ansehen ↗" : "Original öffnen ↗";
+  original.innerHTML = `${bz ? "Bei der BZ lesen" : t.quelle === "hallo" ? "Im E-Paper ansehen" : "Original öffnen"} ${ico("extern")}`;
   $("#archiv-liste-bereich").hidden = true;
   $("#archiv-text").hidden = false;
-  $("#archiv-zurueck").textContent = "← Archiv";
+  $("#archiv-zurueck").innerHTML = `${ico("zurueck")} Archiv`;
   window.scrollTo(0, 0);
 }
 
@@ -560,7 +579,7 @@ function schliesseArchivText() {
   A.offen = null;
   $("#archiv-text").hidden = true;
   $("#archiv-liste-bereich").hidden = false;
-  $("#archiv-zurueck").textContent = "← Mehr";
+  $("#archiv-zurueck").innerHTML = `${ico("zurueck")} Mehr`;
   window.scrollTo(0, A.scroll);
 }
 $("#archiv-text-zurueck").addEventListener("click", schliesseArchivText);
@@ -781,7 +800,7 @@ $(".inhalt").addEventListener("click", (e) => {
     case "sortieren-umschalten":
       S.sortieren = !S.sortieren;
       zeichneAufgaben(); zeichneProjekte();
-      if (S.sortieren) meldung("Mit ↑ und ↓ die Reihenfolge ändern.");
+      if (S.sortieren) meldung("Mit den Pfeilen die Reihenfolge ändern.");
       return;
     case "nach-datum": return alleNachDatum();
   }
@@ -813,7 +832,7 @@ const datumBlock = (d) => !d
 
 function projektEtikett(projektId) {
   const p = projektVon(projektId);
-  return p ? `<span class="etikett projekt-etikett" data-zum-projekt="${p.id}" role="link" tabindex="0" title="Zum Projekt">📁 ${esc(p.name)}</span>` : "";
+  return p ? `<span class="etikett projekt-etikett" data-zum-projekt="${p.id}" role="link" tabindex="0" title="Zum Projekt">${ico("ordner")} ${esc(p.name)}</span>` : "";
 }
 
 // Projekt-Etiketten und -Links führen überall zum Projekt (vor allen anderen Klick-Reaktionen)
@@ -882,8 +901,8 @@ function rueckVon(terminId) {
 function rueckBloecke(terminId) {
   const r = rueckVon(terminId);
   return [
-    r.dabei.length ? `<span class="rz ja">✓</span>\u00a0${esc(namenListe(r.dabei).join(", "))}` : "",
-    r.nicht.length ? `<span class="rz nein">✗</span>\u00a0${esc(namenListe(r.nicht).join(", "))}` : "",
+    r.dabei.length ? `<span class="rz ja">${ico("check")}</span>\u00a0${esc(namenListe(r.dabei).join(", "))}` : "",
+    r.nicht.length ? `<span class="rz nein">${ico("x")}</span>\u00a0${esc(namenListe(r.nicht).join(", "))}` : "",
   ];
 }
 // ------------------------------------------------------------------
@@ -907,7 +926,7 @@ function schichtKartenText(terminId) {
     .map((x) => `${kurzeZeit(x.start_zeit)}–${kurzeZeit(x.end_zeit)}`);
   return bloecke([
     frei ? `${ico("personen")} noch ${frei} ${frei === 1 ? "Platz" : "Plätze"} frei` : `${ico("personen")} alle Schichten besetzt`,
-    meine.length ? `<span class="rz ja">✓</span>\u00a0ich: ${esc(meine.join(", "))}\u00a0Uhr` : "",
+    meine.length ? `<span class="rz ja">${ico("check")}</span>\u00a0ich: ${esc(meine.join(", "))}\u00a0Uhr` : "",
   ]);
 }
 
@@ -926,7 +945,7 @@ function zeichneSchichtenAnsicht(t) {
     const frei = x.plaetze - leute.length;
     const status = frei > 0 ? `noch ${frei} ${frei === 1 ? "Platz" : "Plätze"} frei` : "voll";
     const knopf = dabei
-      ? `<button type="button" class="knopf gewaehlt" data-schicht="${x.id}" aria-pressed="true">✓ Ich bin dabei</button>`
+      ? `<button type="button" class="knopf gewaehlt" data-schicht="${x.id}" aria-pressed="true">${ico("check")} Ich bin dabei</button>`
       : frei > 0
         ? `<button type="button" class="knopf haupt" data-schicht="${x.id}" aria-pressed="false">Ich bin dabei</button>`
         : `<button type="button" class="knopf" disabled>Schicht ist voll</button>`;
@@ -934,11 +953,11 @@ function zeichneSchichtenAnsicht(t) {
     const namen = leute.length
       ? `<ul class="schicht-namen">${leute.map((e) => e.person
           ? `<li class="${e.person === S.userId ? "ich" : ""}">${esc(eintragName(e))}</li>`
-          : `<li class="ohne-app">${esc(e.name)}<button type="button" class="name-weg" data-name-weg="${e.id}" aria-label="${esc(e.name)} austragen">✕</button></li>`).join("")}</ul>`
+          : `<li class="ohne-app">${esc(e.name)}<button type="button" class="name-weg" data-name-weg="${e.id}" aria-label="${esc(e.name)} austragen">${ico("x")}</button></li>`).join("")}</ul>`
       : `<p class="schicht-leer">Noch niemand eingetragen</p>`;
     const andererKnopf = frei > 0
       ? `<button type="button" class="knopf schicht-anderer-knopf" data-name-oeffnen="${x.id}" aria-expanded="false"
-          aria-label="Jemanden ohne App eintragen" title="Jemanden ohne App eintragen">＋ Ohne App</button>` : "";
+          aria-label="Jemanden ohne App eintragen" title="Jemanden ohne App eintragen">${ico("plus")} Ohne App</button>` : "";
     const andererZeile = frei > 0
       ? `<div class="zeile schicht-name-zeile" data-name-zeile="${x.id}" hidden>
           <input type="text" maxlength="60" autocomplete="off" enterkeyhint="done" placeholder="Name, z. B. Hans M." aria-label="Name der Person ohne App" data-name-feld="${x.id}">
@@ -1064,7 +1083,7 @@ function zeichneSchichtenEdit() {
       <input type="time" data-feld="start_zeit" value="${esc(uhr(x.start_zeit))}" aria-label="Schicht ${i + 1} von" required>
       <input type="time" data-feld="end_zeit" value="${esc(uhr(x.end_zeit))}" aria-label="Schicht ${i + 1} bis" required>
       <select data-feld="plaetze" aria-label="Plätze in Schicht ${i + 1}">${optionen(x.plaetze)}</select>
-      <button type="button" class="schicht-weg" data-weg="${i}" aria-label="Schicht ${i + 1} entfernen">✕</button>
+      <button type="button" class="schicht-weg" data-weg="${i}" aria-label="Schicht ${i + 1} entfernen">${ico("x")}</button>
     </div>`).join("");
 }
 $("#t-mit-schichten").addEventListener("change", () => {
@@ -1154,7 +1173,7 @@ function terminKarte(t, { mitMarke = true, mitProjekt = true } = {}) {
       ${notizenVon(t.id).length ? `<span class="notiz-zahl zeile-block">${ico("notiz")} ${notizenVon(t.id).length === 1 ? "1 Notiz" : `${notizenVon(t.id).length} Notizen`}</span>` : ""}
       ${etiketten ? `<span class="etiketten">${etiketten}</span>` : ""}
     </span>${punkte.length ? fortschritt(fertig, punkte.length) : ""}</button>
-    <button class="dupl-knopf" data-dupl-termin="${t.id}" aria-label="Termin „${esc(t.titel)}“ duplizieren" title="Duplizieren">＋</button></div>`;
+    <button class="dupl-knopf" data-dupl-termin="${t.id}" aria-label="Termin „${esc(t.titel)}“ duplizieren" title="Duplizieren">${ico("plus")}</button></div>`;
 }
 
 // Frist relativ zum Termin (solange der Termin noch kein Datum hat)
@@ -1172,8 +1191,8 @@ function fristText(a) {
   const n = tageBis(a.faellig);
   const jetzt = new Date();
   const vorbei = n === 0 && zeit && a.faellig_zeit.slice(0, 5) < `${pad(jetzt.getHours())}:${pad(jetzt.getMinutes())}`;
-  if (n < 0) return `<span class="ueberfaellig">⚠️ überfällig seit ${-n === 1 ? "gestern" : `${-n} Tagen`}</span>`;
-  if (vorbei) return `<span class="ueberfaellig">⚠️ überfällig seit ${zeit}</span>`;
+  if (n < 0) return `<span class="ueberfaellig">${ico("warnung")} überfällig seit ${-n === 1 ? "gestern" : `${-n} Tagen`}</span>`;
+  if (vorbei) return `<span class="ueberfaellig">${ico("warnung")} überfällig seit ${zeit}</span>`;
   if (n === 0) return `${ico("kalender")}\u00a0<span class="bald">heute ${zeit ? "bis " + zeit : "fällig"}</span>`;
   if (n === 1) return `${ico("kalender")}\u00a0<span class="bald">morgen ${zeit ? "bis " + zeit : "fällig"}</span>`;
   return `${ico("kalender")} bis ${esc(langesDatum(a.faellig))}${zeit ? ", " + zeit : ""}`;
@@ -1192,18 +1211,18 @@ function aufgabeHtml(a, { mitProjekt = true, liste = null } = {}) {
   if (sortierbar) {
     const ids = S.listen[liste] || [];
     const i = ids.indexOf(a.id);
-    knoepfe = `<button class="knopf klein pfeil" data-tun="hoch" aria-label="Nach oben" ${i <= 0 ? "disabled" : ""}>↑ Hoch</button>
-               <button class="knopf klein pfeil" data-tun="runter" aria-label="Nach unten" ${i === ids.length - 1 ? "disabled" : ""}>↓ Runter</button>`;
+    knoepfe = `<button class="knopf klein pfeil" data-tun="hoch" aria-label="Nach oben" ${i <= 0 ? "disabled" : ""}>${ico("hoch")} Hoch</button>
+               <button class="knopf klein pfeil" data-tun="runter" aria-label="Nach unten" ${i === ids.length - 1 ? "disabled" : ""}>${ico("runter")} Runter</button>`;
   } else if (a.status === "offen") {
     knoepfe = !istVergeben(a)
-      ? `<button class="knopf klein" data-tun="nehmen">🙋 Mach ich</button>`
-      : `<button class="knopf klein" data-tun="anfangen">▶ Anfangen</button>`;
-    knoepfe += `<button class="knopf klein haupt" data-tun="erledigt">✓ Erledigt</button>`;
+      ? `<button class="knopf klein" data-tun="nehmen">${ico("nehmen")} Mach ich</button>`
+      : `<button class="knopf klein" data-tun="anfangen">${ico("start")} Anfangen</button>`;
+    knoepfe += `<button class="knopf klein haupt" data-tun="erledigt">${ico("check")} Erledigt</button>`;
   } else if (a.status === "in_arbeit") {
-    knoepfe = `<button class="knopf klein" data-tun="zurueck">↩ Zurück</button>
-               <button class="knopf klein haupt" data-tun="erledigt">✓ Erledigt</button>`;
+    knoepfe = `<button class="knopf klein" data-tun="zurueck">${ico("rueck")} Zurück</button>
+               <button class="knopf klein haupt" data-tun="erledigt">${ico("check")} Erledigt</button>`;
   } else {
-    knoepfe = `<button class="knopf klein" data-tun="oeffnen">↩ Wieder öffnen</button>`;
+    knoepfe = `<button class="knopf klein" data-tun="oeffnen">${ico("wieder")} Wieder öffnen</button>`;
   }
   const frist = fristText(a);
   const t = terminVon(a.termin_id);
@@ -1217,7 +1236,7 @@ function aufgabeHtml(a, { mitProjekt = true, liste = null } = {}) {
         <button class="titel-knopf" data-tun="bearbeiten">${esc(a.titel)}</button>
         ${wer || frist ? `<div class="meta">${bloecke([wer ? `${ico("person")} ${esc(istMeine ? `${wer} (ich)` : wer)}` : "", frist])}</div>` : ""}
       </div>
-      ${sortierbar ? "" : `<button class="dupl-knopf" data-tun="duplizieren" aria-label="„${esc(a.titel)}“ duplizieren" title="Duplizieren">＋</button>`}
+      ${sortierbar ? "" : `<button class="dupl-knopf" data-tun="duplizieren" aria-label="„${esc(a.titel)}“ duplizieren" title="Duplizieren">${ico("plus")}</button>`}
     </div>
     ${etiketten ? `<div class="etiketten">${etiketten}</div>` : ""}
     <div class="knoepfe">${knoepfe}</div>
@@ -1307,7 +1326,7 @@ function projektOptionen(select, gewaehlt) {
   select.innerHTML =
     `<option value="">— kein Projekt —</option>` +
     liste.map((p) => `<option value="${p.id}">${esc(p.name)}${p.abgeschlossen ? " (abgeschlossen)" : p.in_planung ? " (in Planung)" : ""}</option>`).join("") +
-    (mitNeu ? `<option value="__neu">＋ Neues Projekt erstellen</option>` : "");
+    (mitNeu ? `<option value="__neu">Neues Projekt erstellen …</option>` : "");
   select.value = gewaehlt || "";
   select.dataset.vorher = select.value;
 }
@@ -1447,7 +1466,7 @@ function terminUebersicht(t) {
 }
 function projektLink(id) {
   const p = projektVon(id);
-  return p ? `<button type="button" class="projekt-link" data-zum-projekt="${p.id}">📁 ${esc(p.name)} <span aria-hidden="true">›</span></button>` : "";
+  return p ? `<button type="button" class="projekt-link" data-zum-projekt="${p.id}">${ico("ordner")} ${esc(p.name)} <span aria-hidden="true">›</span></button>` : "";
 }
 
 function zeichneRueckmeldung(t) {
@@ -1462,7 +1481,7 @@ function zeichneRueckmeldung(t) {
     b.setAttribute("aria-pressed", an ? "true" : "false");
   });
   const zeile = (zeichen, wort, ids) => ids.length
-    ? `<p><span class="rueck-zeichen ${zeichen === "✓" ? "ja" : "nein"}">${zeichen}</span> <strong>${wort}:</strong> ${esc(namenListe(ids).join(", "))}</p>` : "";
+    ? `<p><span class="rueck-zeichen ${zeichen === "✓" ? "ja" : "nein"}">${ico(zeichen === "✓" ? "check" : "x")}</span> <strong>${wort}:</strong> ${esc(namenListe(ids).join(", "))}</p>` : "";
   $("#t-rueck-liste").innerHTML =
     zeile("✓", "Dabei", r.dabei) + zeile("✗", "Kann nicht", r.nicht);
 }
@@ -1521,7 +1540,7 @@ function zeichneVerknuepfte(t) {
   const liste = t ? verknuepfteVon(t.id) : [];
   $("#t-verknuepft-liste").innerHTML = liste
     .map((x) => `<div class="verknuepft-zeile">${externKarte(x).replace("data-termin=", 'type="button" data-verknuepft-oeffnen=')}
-      <button type="button" class="punkt-weg" data-verknuepfung-loesen="${x.id}" aria-label="Verknüpfung mit „${esc(x.titel)}“ lösen" title="Verknüpfung lösen">✕</button></div>`)
+      <button type="button" class="punkt-weg" data-verknuepfung-loesen="${x.id}" aria-label="Verknüpfung mit „${esc(x.titel)}“ lösen" title="Verknüpfung lösen">${ico("x")}</button></div>`)
     .join("");
   externUmschalten();
 }
@@ -1575,7 +1594,7 @@ function terminInfo(t, ansicht = false) {
     ${t.beschreibung ? `<p class="ti-text">${esc(t.beschreibung)}</p>` : ""}
     ${t.zustaendig ? `<p class="ti-zeile">${ico("person")} übernimmt: ${esc(nameVon(t.zustaendig))}</p>` : ""}
     ${ansicht ? projektLink(t.projekt_id) : ""}
-    ${t.link ? `<a class="knopf klein ti-link" href="${esc(t.link)}" target="_blank" rel="noopener">Auf der Website ansehen ↗</a>` : ""}
+    ${t.link ? `<a class="knopf klein ti-link" href="${esc(t.link)}" target="_blank" rel="noopener">Auf der Website ansehen ${ico("extern")}</a>` : ""}
     <p class="klein ti-hinweis">Kommt automatisch von der Website des Kreisverbands und wird stündlich aktualisiert.${ansicht ? "" : " Hier haltet ihr fest, wer hingeht und wozu er gehört."}</p>`;
 }
 
@@ -1594,7 +1613,7 @@ function zeichneNotizen() {
   if (!bearbeiteterTermin) {
     liste.innerHTML = entwurfNotizen
       .map((text, i) => `<li class="notiz-eintrag"><p class="notiz-text">${esc(text)}</p>
-        <div class="notiz-knoepfe"><button type="button" class="punkt-weg" data-notiz-entwurf-weg="${i}" aria-label="Entfernen">✕</button></div></li>`)
+        <div class="notiz-knoepfe"><button type="button" class="punkt-weg" data-notiz-entwurf-weg="${i}" aria-label="Entfernen">${ico("x")}</button></div></li>`)
       .join("");
     return;
   }
@@ -1608,8 +1627,8 @@ function zeichneNotizen() {
         <button type="button" class="knopf klein haupt" data-notiz-speichern="${n.id}">Speichern</button></div></li>`;
     }
     const knoepfe = darfNotiz(n)
-      ? `<div class="notiz-knoepfe"><button type="button" class="punkt-pfeil" data-notiz-bearbeiten="${n.id}" aria-label="Notiz bearbeiten" title="Bearbeiten">✏️</button>
-         <button type="button" class="punkt-weg" data-notiz-weg="${n.id}" aria-label="Notiz löschen" title="Löschen">✕</button></div>`
+      ? `<div class="notiz-knoepfe"><button type="button" class="punkt-pfeil" data-notiz-bearbeiten="${n.id}" aria-label="Notiz bearbeiten" title="Bearbeiten">${ico("stift")}</button>
+         <button type="button" class="punkt-weg" data-notiz-weg="${n.id}" aria-label="Notiz löschen" title="Löschen">${ico("x")}</button></div>`
       : "";
     return `<li class="notiz-eintrag"><div class="notiz-inhalt"><p class="notiz-text">${esc(n.text)}</p><span class="notiz-meta">${meta}</span></div>${knoepfe}</li>`;
   }).join("");
@@ -1653,7 +1672,7 @@ $("#t-notiz-liste").addEventListener("click", async (e) => {
   if (speichern) {
     const id = speichern.dataset.notizSpeichern;
     const text = $(`[data-notiz-feld="${id}"]`).value.trim();
-    if (!text) return meldung("Eine leere Notiz kann nicht gespeichert werden. Zum Entfernen auf ✕ tippen.", true);
+    if (!text) return meldung("Eine leere Notiz kann nicht gespeichert werden. Zum Entfernen das Kreuz antippen.", true);
     const { error } = await sb.from("notizen").update({ text }).eq("id", id);
     if (error) { console.error(error); return meldung("Ändern hat nicht geklappt.", true); }
     notizInBearbeitung = null;
@@ -1674,7 +1693,7 @@ function zeichneUnterpunkte() {
     $("#t-sortier-leiste").hidden = true;
     liste.innerHTML = entwurfPunkte
       .map((titel, i) => `<li class="punkt"><span class="punkt-text"><span class="punkt-titel">${esc(titel)}</span></span>
-        <button type="button" class="punkt-weg" data-entwurf-weg="${i}" aria-label="Entfernen">✕</button></li>`)
+        <button type="button" class="punkt-weg" data-entwurf-weg="${i}" aria-label="Entfernen">${ico("x")}</button></li>`)
       .join("");
     $("#t-punkte-hinweis").textContent = entwurfPunkte.length
       ? "Wer sich kümmert und bis wann: nach dem Speichern auf die Aufgabe tippen."
@@ -1687,8 +1706,8 @@ function zeichneUnterpunkte() {
       const wer = werVon(a);
       const meta = bloecke([wer ? `${ico("person")} ${esc(wer)}` : "", fristText(a)]);
       const pfeile = punkteSortieren
-        ? `<button type="button" class="punkt-pfeil" data-punkt-hoch="${a.id}" aria-label="Nach oben" ${i === 0 ? "disabled" : ""}>↑</button>
-           <button type="button" class="punkt-pfeil" data-punkt-runter="${a.id}" aria-label="Nach unten" ${i === punkte.length - 1 ? "disabled" : ""}>↓</button>`
+        ? `<button type="button" class="punkt-pfeil" data-punkt-hoch="${a.id}" aria-label="Nach oben" ${i === 0 ? "disabled" : ""}>${ico("hoch")}</button>
+           <button type="button" class="punkt-pfeil" data-punkt-runter="${a.id}" aria-label="Nach unten" ${i === punkte.length - 1 ? "disabled" : ""}>${ico("runter")}</button>`
         : "";
       return `<li class="punkt${a.status === "erledigt" ? " erledigt" : ""}">
         <input type="checkbox" data-punkt-haken="${a.id}" ${a.status === "erledigt" ? "checked" : ""} aria-label="${esc(a.titel)} erledigt">
@@ -1698,7 +1717,7 @@ function zeichneUnterpunkte() {
     })
     .join("");
   $("#t-sortier-leiste").hidden = punkte.length < 2;
-  $("#t-sortieren").textContent = punkteSortieren ? "✓ Fertig" : "↕ Sortieren";
+  $("#t-sortieren").innerHTML = punkteSortieren ? `${ico("check")} Fertig` : `${ico("sortieren")} Sortieren`;
   $("#t-sortieren").classList.toggle("aktiv", punkteSortieren);
   $("#t-nach-datum").hidden = !punkteSortieren;
   $("#t-punkte-hinweis").textContent = punkte.length
@@ -1887,7 +1906,7 @@ function zeichneAufgaben() {
   if (S.projektFilter && !projektVon(S.projektFilter)) S.projektFilter = "";
   auswahl.innerHTML =
     `<option value="">Alle Projekte</option>` +
-    aktive.map((p) => `<option value="${p.id}">📁 ${esc(p.name)}${p.in_planung ? " (in Planung)" : ""}</option>`).join("");
+    aktive.map((p) => `<option value="${p.id}">${esc(p.name)}${p.in_planung ? " (in Planung)" : ""}</option>`).join("");
   auswahl.value = S.projektFilter;
   auswahl.hidden = !S.projekte.length;
 
@@ -1915,7 +1934,7 @@ function zeichneAufgaben() {
 
 function sortierKnoepfeAktualisieren() {
   $$('[data-aktion="sortieren-umschalten"]').forEach((b) => {
-    b.textContent = S.sortieren ? "✓ Fertig" : "↕ Sortieren";
+    b.innerHTML = S.sortieren ? `${ico("check")} Fertig` : `${ico("sortieren")} Sortieren`;
     b.classList.toggle("aktiv", S.sortieren);
   });
   $$('[data-aktion="nach-datum"]').forEach((b) => (b.hidden = !S.sortieren));
@@ -1942,7 +1961,7 @@ function aufgabenAktion(a, tun, liste) {
     case "nehmen": return aendereAufgabe(a, { zustaendig: S.userId, status: "in_arbeit" }, "Danke, die Aufgabe gehört jetzt dir.");
     case "anfangen": return aendereAufgabe(a, { status: "in_arbeit" });
     case "zurueck": return aendereAufgabe(a, { status: "offen" });
-    case "erledigt": return aendereAufgabe(a, { status: "erledigt" }, "Erledigt – super! 🎉");
+    case "erledigt": return aendereAufgabe(a, { status: "erledigt" }, "Erledigt – super!");
     case "oeffnen": return aendereAufgabe(a, { status: "offen" });
     case "duplizieren": return dupliziereAufgabe(a);
   }
@@ -1979,7 +1998,7 @@ function personenOptionen(select, gewaehlt, mitExtern = false) {
   select.innerHTML =
     `<option value="">— noch niemand —</option>` +
     aktive.map((p) => `<option value="${p.id}">${esc(nameVon(p.id))}${p.id === S.userId ? " (ich)" : ""}</option>`).join("") +
-    (mitExtern ? `<option value="extern">✏️ Jemand anderes …</option>` : "");
+    (mitExtern ? `<option value="extern">Jemand anderes …</option>` : "");
   select.value = gewaehlt || "";
 }
 
@@ -2009,7 +2028,7 @@ function terminAuswahl(gewaehlt) {
   $("#a-termin").innerHTML =
     `<option value="">— keinem Termin —</option>` +
     liste.map((t) => `<option value="${t.id}">${esc(kurzesDatum(t.datum))} – ${esc(t.titel)}${t.extern ? " (extern)" : ""}</option>`).join("") +
-    `<option value="__neu">＋ Neuen Termin erstellen</option>`;
+    `<option value="__neu">Neuen Termin erstellen …</option>`;
   $("#a-termin").value = gewaehlt || "";
   $("#a-termin").dataset.vorher = $("#a-termin").value;
 }
@@ -2046,7 +2065,7 @@ function projektAnzeigeAktualisieren() {
   if (t) {
     const p = projektVon(t.projekt_id);
     info.innerHTML = p
-      ? `📁 Projekt: <strong>${esc(p.name)}</strong> (vom Termin)`
+      ? `${ico("ordner")} Projekt: <strong>${esc(p.name)}</strong> (vom Termin)`
       : "Der Termin gehört zu keinem Projekt.";
   } else if (letzterTermin) {
     // Vom Termin gelöst: bisheriges Projekt übernehmen, damit nichts aus dem Projekt fällt
@@ -2201,17 +2220,17 @@ function zeichneProjekte() {
         !z.naechster && !z.letzter && z.termine.some((t) => !t.datum) ? `${ico("kalender")} Termin in Planung` : "",
         z.naechster && z.punkteNaechster.length ? `${ico("haken")} ${z.punkteNaechsterErledigt} von ${z.punkteNaechster.length}` : "",
         !z.freie.length && !z.termine.length ? "noch leer" : "",
-        x.abgeschlossen ? "✔ abgeschlossen" : "",
+        x.abgeschlossen ? `${ico("check")} abgeschlossen` : "",
       ]);
       const klasse = x.abgeschlossen ? " ist-abgeschlossen" : x.in_planung ? " ist-planung" : "";
       return `<div class="karte-zeile"><button class="projekt-karte${klasse}" data-projekt="${x.id}">
         <span class="plus-platz" aria-hidden="true"></span>
-        <strong>📁 ${esc(x.name)}</strong>
+        <strong>${esc(x.name)}</strong>
         ${x.beschreibung ? `<span class="beschreibung">${esc(x.beschreibung.length > 120 ? x.beschreibung.slice(0, 120) + " …" : x.beschreibung)}</span>` : ""}
         ${meta ? `<span class="meta">${meta}</span>` : ""}
         ${z.aktuellOffen ? fortschritt(z.aktuellErledigt, z.aktuell.length, z.aktuell.length === 1 ? "Aufgabe erledigt" : "Aufgaben erledigt") : ""}
       </button>
-      <button class="dupl-knopf" data-dupl-projekt="${x.id}" aria-label="Projekt „${esc(x.name)}“ duplizieren" title="Duplizieren">＋</button></div>`;
+      <button class="dupl-knopf" data-dupl-projekt="${x.id}" aria-label="Projekt „${esc(x.name)}“ duplizieren" title="Duplizieren">${ico("plus")}</button></div>`;
     };
     // Projekte mit kommenden Terminen zuerst, nach dem nächsten Termin; danach die übrigen nach Name
     const sortiert = (liste) => {
@@ -2241,15 +2260,15 @@ function zeichneProjekte() {
       const liste = abgeschlossen.map((x) => [zuletzt(x), x]).sort((a, b) => b[0].localeCompare(a[0]) || nachText("name")(a[1], b[1]));
       let jahr = null;
       archiv.innerHTML = `
-        <button class="knopf leise" data-aktion="projekte-zurueck">← Alle Projekte</button>
-        <h2 class="archiv-kopf">🗄 Projekt-Archiv</h2>
-        <p class="klein">Abgeschlossene Projekte mit allen Terminen und Aufgaben. Zum Nachschauen oder als Vorlage: mit ＋ duplizieren.</p>
+        <button class="knopf leise" data-aktion="projekte-zurueck">${ico("zurueck")} Alle Projekte</button>
+        <h2 class="archiv-kopf">${ico("archiv")} Projekt-Archiv</h2>
+        <p class="klein">Abgeschlossene Projekte mit allen Terminen und Aufgaben. Zum Nachschauen oder als Vorlage: mit dem Plus duplizieren.</p>
         ${liste.map(([d, x]) => {
           const j = d.slice(0, 4);
           const kopf = j !== jahr ? `<h2 class="monat">${esc(j || "Ohne Datum")}</h2>` : "";
           jahr = j;
           return kopf + karte(x);
-        }).join("") || `<p class="leer">Noch keine abgeschlossenen Projekte. Ein fertiges Projekt kommt über „✔ Projekt abschließen“ hierher.</p>`}`;
+        }).join("") || `<p class="leer">Noch keine abgeschlossenen Projekte. Ein fertiges Projekt kommt über „Abschließen“ hierher.</p>`}`;
       return;
     }
 
@@ -2279,25 +2298,25 @@ function zeichneProjekte() {
   const hatUnterpunkte = z.aufgaben.length > z.freie.length;
 
   detail.innerHTML = `
-    <button class="knopf leise" data-aktion="projekte-zurueck">${p.abgeschlossen && S.projektArchiv ? "← Projekt-Archiv" : "← Alle Projekte"}</button>
+    <button class="knopf leise" data-aktion="projekte-zurueck">${p.abgeschlossen && S.projektArchiv ? `${ico("zurueck")} Projekt-Archiv` : `${ico("zurueck")} Alle Projekte`}</button>
     <div class="karte projekt-kopf karte-zeile">
-      <button class="dupl-knopf" data-dupl-projekt="${p.id}" aria-label="Projekt duplizieren" title="Duplizieren">＋</button>
-      <h2 style="padding-right:3.2rem">📁 ${esc(p.name)}${p.abgeschlossen ? ' <span class="marke">abgeschlossen</span>' : p.in_planung ? ' <span class="marke planung">in Planung</span>' : ""}</h2>
+      <button class="dupl-knopf" data-dupl-projekt="${p.id}" aria-label="Projekt duplizieren" title="Duplizieren">${ico("plus")}</button>
+      <h2 style="padding-right:3.2rem">${esc(p.name)}${p.abgeschlossen ? ' <span class="marke">abgeschlossen</span>' : p.in_planung ? ' <span class="marke planung">in Planung</span>' : ""}</h2>
       ${p.beschreibung ? `<p>${esc(p.beschreibung)}</p>` : ""}
       <p>${ico("person")} ${p.zustaendig ? `Zuständig: <strong>${esc(nameVon(p.zustaendig) || "?")}</strong>${p.zustaendig === S.userId ? " (ich)" : ""}` : "Noch niemand zuständig"}</p>
       ${z.freie.length ? `<p>${fortschritt(z.freieErledigt, z.freie.length, z.freie.length === 1 ? "Aufgabe erledigt" : "Aufgaben erledigt")}</p>` : ""}
-      ${p.in_planung && !p.abgeschlossen ? `<button class="knopf haupt breit" data-aktion="projekt-starten">▶ Projekt starten</button>` : ""}
+      ${p.in_planung && !p.abgeschlossen ? `<button class="knopf haupt breit" data-aktion="projekt-starten">${ico("start")} Projekt starten</button>` : ""}
       <div class="knopf-reihe">
-        <button class="knopf" data-aktion="projekt-bearbeiten">✏️ Bearbeiten</button>
+        <button class="knopf" data-aktion="projekt-bearbeiten">${ico("stift")} Bearbeiten</button>
         ${p.abgeschlossen
-          ? `<button class="knopf" data-aktion="projekt-aufnehmen">↺ Wieder aufnehmen</button>`
-          : `<button class="knopf" data-aktion="projekt-abschliessen" title="Projekt abschließen und ins Projekt-Archiv verschieben">✔ Abschließen</button>`}
+          ? `<button class="knopf" data-aktion="projekt-aufnehmen">${ico("wieder")} Wieder aufnehmen</button>`
+          : `<button class="knopf" data-aktion="projekt-abschliessen" title="Projekt abschließen und ins Projekt-Archiv verschieben">${ico("check")} Abschließen</button>`}
       </div>
     </div>
 
     <section class="projekt-detail-abschnitt">
       <h2>Termine</h2>
-      <button class="knopf haupt breit" data-aktion="projekt-termin">＋ Termin für dieses Projekt</button>
+      <button class="knopf haupt breit" data-aktion="projekt-termin">${ico("plus")} Termin für dieses Projekt</button>
       <div style="margin-top:.8rem">
         ${kommende.map((t) => terminKarte(t, { mitProjekt: false })).join("") || (inPlanung.length ? "" : `<p class="leer">Keine kommenden Termine.</p>`)}
       </div>
@@ -2312,11 +2331,11 @@ function zeichneProjekte() {
         <h2>Aufgaben</h2>
         ${offen.length > 1 ? `<div class="sortier-leiste">
           <button class="knopf klein" data-aktion="nach-datum" hidden>${ico("kalender")} Nach Datum</button>
-          <button class="knopf klein" data-aktion="sortieren-umschalten" title="Reihenfolge ändern">↕ Sortieren</button>
+          <button class="knopf klein" data-aktion="sortieren-umschalten" title="Reihenfolge ändern">${ico("sortieren")} Sortieren</button>
         </div>` : ""}
       </div>
       ${hatUnterpunkte ? `<p class="klein">Hier stehen die Aufgaben des Projekts ohne Termin. Die Aufgaben der Termine findet ihr direkt bei den Terminen.</p>` : ""}
-      <button class="knopf haupt breit" data-aktion="projekt-aufgabe">＋ Aufgabe für dieses Projekt</button>
+      <button class="knopf haupt breit" data-aktion="projekt-aufgabe">${ico("plus")} Aufgabe für dieses Projekt</button>
       <div style="margin-top:.6rem">
         ${offen.map((a) => aufgabeHtml(a, { mitProjekt: false, liste: "projekt-offen" })).join("") || `<p class="leer">Keine offenen Aufgaben.</p>`}
       </div>

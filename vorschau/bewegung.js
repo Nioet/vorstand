@@ -81,27 +81,30 @@ function zugEnde(e) {
 document.addEventListener("pointerup", zugEnde);
 document.addEventListener("pointercancel", zugEnde);
 
-// ---------- Dock: gleitende Markierung ----------
-const dock = $(".leiste .dock");
-if (dock) {
+// ---------- Gleitende Markierung: Dock und Umschalter (Kommende/Vergangene usw.) ----------
+function gleitendeMarke(gruppe, klasse) {
   const marke = document.createElement("span");
-  marke.className = "dock-marke";
+  marke.className = klasse;
   marke.setAttribute("aria-hidden", "true");
-  dock.prepend(marke);
+  gruppe.prepend(marke);
   let erstesMal = true;
   const setzen = () => {
-    const aktiv = $("button.aktiv", dock);
-    if (!aktiv) { marke.style.opacity = "0"; return; }
-    if (erstesMal) marke.style.transition = "none";
+    const aktiv = $("button.aktiv", gruppe);
+    if (!aktiv || !aktiv.offsetWidth) { marke.style.opacity = "0"; erstesMal = true; return; }
+    if (erstesMal) marke.style.transition = "none";   // beim ersten Anzeigen nicht hereingleiten
     marke.style.opacity = "1";
     marke.style.width = `${aktiv.offsetWidth}px`;
-    marke.style.transform = `translateX(${aktiv.offsetLeft}px)`;
+    marke.style.height = `${aktiv.offsetHeight}px`;
+    marke.style.transform = `translate(${aktiv.offsetLeft}px, ${aktiv.offsetTop}px)`;
     if (erstesMal) { marke.offsetWidth; marke.style.transition = ""; erstesMal = false; }
   };
-  new MutationObserver(setzen).observe(dock, { subtree: true, attributes: true, attributeFilter: ["class"] });
-  new ResizeObserver(setzen).observe(dock);
+  new MutationObserver(setzen).observe(gruppe, { subtree: true, attributes: true, attributeFilter: ["class"] });
+  new ResizeObserver(setzen).observe(gruppe);
   setzen();
 }
+const dock = $(".leiste .dock");
+if (dock) gleitendeMarke(dock, "dock-marke");
+for (const u of $$(".umschalter")) gleitendeMarke(u, "umschalter-marke");
 
 // ---------- Großer Seitentitel ----------
 const NAMEN = { termine: "Termine", aufgaben: "Aufgaben", projekte: "Projekte", mehr: "Mehr" };
