@@ -1571,3 +1571,17 @@ dialog.schliesst { pointer-events: none; }
 .aufgabe.ist-ueberfaellig .etikett { background: var(--weiss); }
 .aufgabe.ist-ueberfaellig .dupl-knopf { color: var(--rot); border-color: var(--weiss); background: var(--weiss); }
 .punkt.ist-ueberfaellig input[type=checkbox]:checked { background-color: var(--weiss); }
+
+/* Status-Kreis auf Magenta weiß, auf Limette tannengrün (kein Hellgrün auf den Zustandsfarben) */
+.aufgabe.ist-ueberfaellig .status-ring { border-color: var(--weiss); }
+.aufgabe.ist-ueberfaellig .status-ring.ist-in_arbeit { background: conic-gradient(var(--weiss) 0 50%, transparent 0); }
+.aufgabe.ist-heute .status-ring { border-color: var(--tanne); }
+.aufgabe.ist-heute .status-ring.ist-in_arbeit { background: conic-gradient(var(--tanne) 0 50%, transparent 0); }
+.punkt.ist-heute input[type=checkbox] { border-color: var(--tanne); }
+
+/* Gleiche Optik auf Limette: weißer Hauptknopf, umrandeter Nebenknopf, weiße Etiketten */
+.aufgabe.ist-heute .knopf { background: transparent; color: var(--tanne); border-color: var(--tanne); }
+.aufgabe.ist-heute .knopf.haupt { background: var(--weiss); color: var(--tanne); border-color: var(--weiss); }
+.aufgabe.ist-heute .etikett { background: var(--weiss); }
+.aufgabe.ist-heute .dupl-knopf { background: var(--weiss); border-color: var(--weiss); }
+.aufgabe.ist-heute .bald, .punkt.ist-heute .bald, .termin.ist-heute .marke { background: var(--weiss); }
