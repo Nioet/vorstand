@@ -1918,8 +1918,8 @@ $("#t-loeschen").addEventListener("click", async () => {
 //  Aufgaben
 // ------------------------------------------------------------------
 const SPALTEN = [
-  { status: "offen", titel: "Offen" },
   { status: "in_arbeit", titel: "In Arbeit" },
+  { status: "offen", titel: "Offen" },
   { status: "erledigt", titel: "Erledigt" },
 ];
 
