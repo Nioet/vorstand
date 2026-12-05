@@ -1940,7 +1940,10 @@ function zeichneAufgaben() {
   if (S.projektFilter) liste = liste.filter((a) => projektIdVonAufgabe(a) === S.projektFilter);
 
   let html = "";
-  for (const sp of SPALTEN) {
+  // „Ohne Zuständige“: keine Spalte „In Arbeit“ – wer „Mach ich“ tippt, übernimmt die Aufgabe ja
+  const spalten = S.filter === "niemand" ? SPALTEN.filter((sp) => sp.status !== "in_arbeit") : SPALTEN;
+  $("#aufgaben-board").classList.toggle("zwei-spalten", spalten.length === 2);
+  for (const sp of spalten) {
     let teil = liste.filter((a) => a.status === sp.status);
     teil = sp.status === "erledigt"
       ? teil.sort((x, y) => ((x.erledigt_am || "") < (y.erledigt_am || "") ? 1 : -1))

@@ -1636,3 +1636,4 @@ dialog.schliesst { pointer-events: none; }
 .termin.mit-balken.offen:not(.ist-heute):not(.ist-ueberfaellig) > .fortschritt-text > .fuellung { background: var(--grashalm); }
 .aufgabe .meta .bald.morgen, .punkt-meta .bald.morgen { background: var(--sand); color: var(--text); }
 .aufgabe.ist-heute .meta .bald.morgen, .punkt.ist-heute .punkt-meta .bald.morgen { background: var(--weiss); }
+@media (min-width: 52rem) { .board.zwei-spalten { grid-template-columns: repeat(2, 1fr); } }
