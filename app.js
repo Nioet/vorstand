@@ -1233,7 +1233,7 @@ function aufgabeHtml(a, { mitProjekt = true, liste = null } = {}) {
   return `<article class="aufgabe${a.status === "erledigt" ? " ist-erledigt" : ""}" data-id="${a.id}"${liste ? ` data-liste="${liste}"` : ""}>
     <div class="aufgabe-kopf">
       <div class="aufgabe-text">
-        <button class="titel-knopf" data-tun="bearbeiten">${esc(a.titel)}</button>
+        <button class="titel-knopf" data-tun="bearbeiten"><span class="status-ring ist-${a.status}" aria-hidden="true"></span>${esc(a.titel)}</button>
         ${wer || frist ? `<div class="meta">${bloecke([wer ? `${ico("person")} ${esc(istMeine ? `${wer} (ich)` : wer)}` : "", frist])}</div>` : ""}
       </div>
       ${sortierbar ? "" : `<button class="dupl-knopf" data-tun="duplizieren" aria-label="„${esc(a.titel)}“ duplizieren" title="Duplizieren">${ico("plus")}</button>`}
@@ -2225,7 +2225,7 @@ function zeichneProjekte() {
       const klasse = x.abgeschlossen ? " ist-abgeschlossen" : x.in_planung ? " ist-planung" : "";
       return `<div class="karte-zeile"><button class="projekt-karte${klasse}" data-projekt="${x.id}">
         <span class="plus-platz" aria-hidden="true"></span>
-        <strong>${esc(x.name)}</strong>
+        <strong>${ico("ordner")} ${esc(x.name)}</strong>
         ${x.beschreibung ? `<span class="beschreibung">${esc(x.beschreibung.length > 120 ? x.beschreibung.slice(0, 120) + " …" : x.beschreibung)}</span>` : ""}
         ${meta ? `<span class="meta">${meta}</span>` : ""}
         ${z.aktuellOffen ? fortschritt(z.aktuellErledigt, z.aktuell.length, z.aktuell.length === 1 ? "Aufgabe erledigt" : "Aufgaben erledigt") : ""}
@@ -2301,7 +2301,7 @@ function zeichneProjekte() {
     <button class="knopf leise" data-aktion="projekte-zurueck">${p.abgeschlossen && S.projektArchiv ? `${ico("zurueck")} Projekt-Archiv` : `${ico("zurueck")} Alle Projekte`}</button>
     <div class="karte projekt-kopf karte-zeile">
       <button class="dupl-knopf" data-dupl-projekt="${p.id}" aria-label="Projekt duplizieren" title="Duplizieren">${ico("plus")}</button>
-      <h2 style="padding-right:3.2rem">${esc(p.name)}${p.abgeschlossen ? ' <span class="marke">abgeschlossen</span>' : p.in_planung ? ' <span class="marke planung">in Planung</span>' : ""}</h2>
+      <h2 style="padding-right:3.2rem">${ico("ordner")} ${esc(p.name)}${p.abgeschlossen ? ' <span class="marke">abgeschlossen</span>' : p.in_planung ? ' <span class="marke planung">in Planung</span>' : ""}</h2>
       ${p.beschreibung ? `<p>${esc(p.beschreibung)}</p>` : ""}
       <p>${ico("person")} ${p.zustaendig ? `Zuständig: <strong>${esc(nameVon(p.zustaendig) || "?")}</strong>${p.zustaendig === S.userId ? " (ich)" : ""}` : "Noch niemand zuständig"}</p>
       ${z.freie.length ? `<p>${fortschritt(z.freieErledigt, z.freie.length, z.freie.length === 1 ? "Aufgabe erledigt" : "Aufgaben erledigt")}</p>` : ""}
