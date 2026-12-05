@@ -4,15 +4,16 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Vorstand</title>
-  <meta name="theme-color" content="#005437">
+  <meta name="theme-color" content="#f5f1e9">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon-192.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Vorstand">
-  <link rel="stylesheet" href="style.css?v=20261204c">
+  <link rel="stylesheet" href="style.css?v=apple1">
   <script src="config.js"></script>
-  <script type="module" src="app.js?v=20261204c"></script>
+  <script type="module" src="bewegung.js?v=1"></script>
+  <script type="module" src="app.js?v=apple1"></script>
 </head>
 <body>
   <!-- Ladeanzeige -->
@@ -72,7 +73,7 @@
         <div class="filter-zeile">
           <select id="aufgaben-projekt" class="filter-auswahl" aria-label="Nach Projekt filtern"></select>
           <div class="sortier-leiste">
-            <button class="knopf klein" data-aktion="nach-datum" hidden>📅 Nach Datum</button>
+            <button class="knopf klein" data-aktion="nach-datum" hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg> Nach Datum</button>
             <button class="knopf klein" data-aktion="sortieren-umschalten" title="Reihenfolge ändern">↕ Sortieren</button>
           </div>
         </div>
@@ -127,7 +128,7 @@
           <h2>Kalender aufs Handy holen</h2>
           <p>Damit erscheinen alle Termine und Aufgaben-Fristen automatisch in deinem normalen Handy-Kalender.</p>
           <div class="knopf-reihe">
-            <a id="abo-webcal" class="knopf haupt" href="#">📅 Abonnieren</a>
+            <a id="abo-webcal" class="knopf haupt" href="#"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg> Abonnieren</a>
             <button id="abo-kopieren" class="knopf">Link kopieren</button>
           </div>
           <details class="hilfe">
@@ -207,10 +208,10 @@
 
     <nav class="leiste" aria-label="Bereiche">
       <div class="dock">
-        <button data-seite="termine" class="aktiv"><span aria-hidden="true">📅</span>Termine</button>
-        <button data-seite="aufgaben"><span aria-hidden="true">✅</span>Aufgaben</button>
-        <button data-seite="projekte"><span aria-hidden="true">📁</span>Projekte</button>
-        <button data-seite="mehr"><span aria-hidden="true">☰</span>Mehr</button>
+        <button data-seite="termine" class="aktiv"><svg class="dock-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Termine</button>
+        <button data-seite="aufgaben"><svg class="dock-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M8.2 12.3l2.6 2.6 5-5.2"/></svg>Aufgaben</button>
+        <button data-seite="projekte"><svg class="dock-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.5A2 2 0 0 1 5.5 5.5h3.8l2 2h7.2a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg>Projekte</button>
+        <button data-seite="mehr"><svg class="dock-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="1.6" class="voll"/><circle cx="12" cy="12" r="1.6" class="voll"/><circle cx="18" cy="12" r="1.6" class="voll"/></svg>Mehr</button>
       </div>
     </nav>
   </div>
@@ -304,7 +305,7 @@
         <div class="bereich-kopf">
           <h3>Aufgaben</h3>
           <div class="sortier-leiste" id="t-sortier-leiste">
-            <button type="button" class="knopf klein" id="t-nach-datum">📅 Nach Datum</button>
+            <button type="button" class="knopf klein" id="t-nach-datum"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg> Nach Datum</button>
             <button type="button" class="knopf klein" id="t-sortieren" title="Reihenfolge ändern">↕ Sortieren</button>
           </div>
         </div>
@@ -327,7 +328,7 @@
 
       <div id="t-aufgaben-platz"></div>
       <div class="knopf-reihe termin-ansicht-knoepfe">
-        <button type="button" id="t-uebernehmen" class="knopf" hidden>📅 Als eigenen Termin übernehmen</button>
+        <button type="button" id="t-uebernehmen" class="knopf" hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg> Als eigenen Termin übernehmen</button>
         <button type="button" id="t-bearbeiten" class="knopf" hidden>✏️ Termin bearbeiten</button>
       </div>
 

@@ -1148,3 +1148,130 @@ h1, h2, h3, .dialog-kopf h2, .termin-text strong, .te-titel, .punkt-titel,
 .notiz-feld { width: 100%; min-height: 4.5rem; }
 #t-neue-notiz { resize: none; min-height: 2.85rem; line-height: 1.35; }
 .notiz-zahl { font-size: .9rem; color: var(--grau); }
+
+/* =====================================================================
+   Bewegung, Material und Rückmeldung im Stil von iOS
+   ===================================================================== */
+:root { --sheet-kurve: cubic-bezier(.32, .72, 0, 1); }
+
+/* ---------- Einfarbige Symbole ---------- */
+.ico {
+  width: 1.05em; height: 1.05em; vertical-align: -.16em;
+  fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round;
+  opacity: .8;
+}
+.fortschritt-text .ico { opacity: 1; }
+
+/* ---------- Kopfzeile: durchsichtig, Seitentitel groß im Inhalt ---------- */
+.kopf {
+  background: transparent;
+  color: var(--text);
+  padding: env(safe-area-inset-top) 1rem 0;
+  min-height: calc(2.75rem + env(safe-area-inset-top));
+  display: flex; align-items: center; justify-content: center;
+  transition: background-color .25s, box-shadow .25s;
+}
+.kopf .app-titel { display: none; }
+.kopf-titel {
+  font-weight: 650; font-size: 1.05rem; letter-spacing: -.01em;
+  opacity: 0; transform: translateY(.3rem);
+  transition: opacity .2s, transform .3s var(--sheet-kurve);
+}
+.kopf.eingeklappt, .kopf.ohne-grossen-titel {
+  background: rgba(245, 241, 233, .72);
+  -webkit-backdrop-filter: blur(20px) saturate(1.6);
+  backdrop-filter: blur(20px) saturate(1.6);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, .06);
+}
+.kopf.eingeklappt .kopf-titel, .kopf.ohne-grossen-titel .kopf-titel { opacity: 1; transform: none; }
+.inhalt { padding-top: .25rem; }
+.seiten-kopf { margin: 0 0 .9rem; }
+.seiten-marke {
+  display: block; font-size: .78rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+  color: var(--tanne);
+}
+.seiten-titel { font-size: 2.1rem; line-height: 1.1; letter-spacing: -.025em; margin: .1rem 0 0; font-weight: 750; }
+
+/* ---------- Typografie: große Schrift etwas enger ---------- */
+h2, dialog h2, #termin-ueberschrift { letter-spacing: -.015em; }
+.termin-text strong, .projekt-karte strong { letter-spacing: -.01em; }
+
+/* ---------- Antippen: sofortige Rückmeldung beim Drücken ---------- */
+.termin, .projekt-karte, .aufgabe, .archiv-eintrag, .termin-extern, .knopf, .dupl-knopf, .leiste button {
+  transition: transform .22s var(--sheet-kurve), filter .2s;
+}
+.termin:active, .projekt-karte:active, .aufgabe:active, .archiv-eintrag:active, .termin-extern:active {
+  transform: scale(.975);
+}
+.knopf:active, .dupl-knopf:active { transform: scale(.96); }
+.leiste button:active { transform: scale(.92); }
+
+/* ---------- Dock: einfarbige Symbole, gleitende Markierung ---------- */
+.leiste .dock { position: relative; }
+.leiste button { position: relative; z-index: 1; background: none !important; }
+.leiste button.aktiv { color: var(--weiss); }
+.dock-ico {
+  width: 1.6rem; height: 1.6rem;
+  fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+}
+.dock-ico .voll { fill: currentColor; stroke: none; }
+.dock-marke {
+  position: absolute; z-index: 0; top: 6px; bottom: 6px; left: 0;
+  border-radius: calc(var(--r-karte) - 6px);
+  background: var(--tanne);
+  transition: transform .45s var(--sheet-kurve), width .45s var(--sheet-kurve), opacity .2s;
+}
+
+/* ---------- Fenster als Sheets ---------- */
+dialog {
+  transition: translate .45s var(--sheet-kurve), scale .35s var(--sheet-kurve), opacity .25s,
+              filter .3s, overlay .45s allow-discrete, display .45s allow-discrete;
+}
+dialog::backdrop {
+  transition: background-color .3s, overlay .45s allow-discrete, display .45s allow-discrete;
+}
+@starting-style { dialog[open]::backdrop { background-color: transparent; } }
+dialog:not([open])::backdrop { background-color: transparent; }
+@media (max-width: 40rem) {
+  dialog[open] { translate: 0 0; }
+  dialog:not([open]) { translate: 0 100%; }
+  @starting-style { dialog[open] { translate: 0 100%; } }
+  dialog.wird-gezogen { transition: none; }
+  /* Griff oben: zeigt, dass man das Fenster nach unten ziehen kann */
+  .dialog-kopf { touch-action: none; }
+  .dialog-kopf::before {
+    content: ""; position: absolute; top: 6px; left: 50%; translate: -50% 0;
+    width: 2.4rem; height: 5px; border-radius: 3px; background: rgba(0, 0, 0, .18);
+  }
+}
+@media (min-width: 40.01rem) {
+  dialog[open] { opacity: 1; scale: 1; }
+  dialog:not([open]) { opacity: 0; scale: .96; }
+  @starting-style { dialog[open] { opacity: 0; scale: .96; } }
+}
+/* Fenster darunter tritt zurück, solange ein weiteres darüber liegt */
+dialog.zurueck { scale: .94; filter: brightness(.9); translate: 0 -.6rem; }
+
+/* ---------- Meldungen gleiten von unten herein ---------- */
+.meldung {
+  transition: opacity .25s, translate .4s var(--sheet-kurve), display .4s allow-discrete, overlay .4s allow-discrete;
+  translate: 0 0; opacity: 1;
+}
+.meldung[hidden] { display: none; opacity: 0; translate: 0 1rem; }
+@starting-style { .meldung:not([hidden]) { opacity: 0; translate: 0 1rem; } }
+
+/* ---------- Barrierefreiheit ---------- */
+@media (prefers-reduced-motion: reduce) {
+  dialog, .meldung, .dock-marke, .kopf-titel { transition-property: opacity, overlay, display !important; }
+  dialog:not([open]), dialog[open], dialog.zurueck { translate: none !important; scale: none !important; }
+  @starting-style { dialog[open] { translate: none; opacity: 0; } }
+  .termin:active, .projekt-karte:active, .aufgabe:active, .knopf:active, .leiste button:active { transform: none; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .leiste .dock { background: var(--weiss); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .kopf.eingeklappt, .kopf.ohne-grossen-titel { background: var(--sand); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+@media (prefers-contrast: more) {
+  .leiste .dock { background: var(--weiss); box-shadow: 0 0 0 2px var(--text); }
+  .termin, .projekt-karte { box-shadow: 0 0 0 1.5px var(--grau); }
+}

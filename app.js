@@ -46,6 +46,17 @@ const leer = (v) => { const x = (v ?? "").trim(); return x === "" ? null : x; };
 const nachText = (feld) => (x, y) => String(x[feld] ?? "").localeCompare(String(y[feld] ?? ""), "de");
 
 let meldungTimer;
+// Einfarbige Symbole (statt bunter Emojis), Farbe kommt aus dem Text
+const SYMBOLE = {
+  ort: '<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>',
+  personen: '<circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19c.6-3.2 2.9-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="16.8" cy="9.5" r="2.5"/><path d="M15.6 14.3c2.3-.4 4.4 1.1 4.9 4.2"/>',
+  notiz: '<path d="M5 5h14a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 17h-8l-4.5 3.5V17H5a1.5 1.5 0 0 1-1.5-1.5v-9A1.5 1.5 0 0 1 5 5z"/>',
+  kalender: '<rect x="3.5" y="5" width="17" height="15.5" rx="3.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+  person: '<circle cx="12" cy="8.5" r="3.6"/><path d="M5 20c.8-3.9 3.6-6 7-6s6.2 2.1 7 6"/>',
+  haken: '<rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M8 12.3l2.7 2.7L16.2 9.3"/>',
+};
+const ico = (name) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${SYMBOLE[name]}</svg>`;
+
 function meldung(text, fehler = false) {
   const el = $("#meldung");
   el.textContent = text;
@@ -850,9 +861,9 @@ function externKarte(t) {
     <span class="te-text">
       <span class="te-titel">${esc(t.titel)}</span>
       ${wer || punkte.length || rueck.some(Boolean) ? `<span class="te-wer">${bloecke([
-        wer ? `👤 ${esc(wer)}${t.zustaendig === S.userId ? " (ich)" : ""}` : "",
+        wer ? `${ico("person")} ${esc(wer)}${t.zustaendig === S.userId ? " (ich)" : ""}` : "",
         ...rueck,
-        punkte.length ? `☑ ${punkte.length - offen} von ${punkte.length}` : "",
+        punkte.length ? `${ico("haken")} ${punkte.length - offen} von ${punkte.length}` : "",
       ])}</span>` : ""}
     </span>
   </button>`;
@@ -895,7 +906,7 @@ function schichtKartenText(terminId) {
   const meine = liste.filter((x) => binDabei(x.id))
     .map((x) => `${kurzeZeit(x.start_zeit)}–${kurzeZeit(x.end_zeit)}`);
   return bloecke([
-    frei ? `👥 noch ${frei} ${frei === 1 ? "Platz" : "Plätze"} frei` : "👥 alle Schichten besetzt",
+    frei ? `${ico("personen")} noch ${frei} ${frei === 1 ? "Platz" : "Plätze"} frei` : `${ico("personen")} alle Schichten besetzt`,
     meine.length ? `<span class="rz ja">✓</span>\u00a0ich: ${esc(meine.join(", "))}\u00a0Uhr` : "",
   ]);
 }
@@ -1137,10 +1148,10 @@ function terminKarte(t, { mitMarke = true, mitProjekt = true } = {}) {
       <span class="plus-platz" aria-hidden="true"></span>
       <strong>${esc(t.titel)}</strong>${mitMarke && relMarke(t.datum) ? `<span class="zeile-block marke-zeile">${relMarke(t.datum)}</span>` : ""}
       <span class="zeit zeile-block">${esc(zeitText(t))}</span>
-      ${t.ort ? `<span class="ort zeile-block">📍 ${esc(t.ort)}</span>` : ""}
+      ${t.ort ? `<span class="ort zeile-block">${ico("ort")} ${esc(t.ort)}</span>` : ""}
       ${rueckText ? `<span class="rueck zeile-block" title="Rückmeldungen">${rueckText}</span>` : ""}
       ${t.beschreibung ? `<span class="notiz zeile-block">${esc(t.beschreibung.length > 140 ? t.beschreibung.slice(0, 140) + " …" : t.beschreibung)}</span>` : ""}
-      ${notizenVon(t.id).length ? `<span class="notiz-zahl zeile-block">💬 ${notizenVon(t.id).length === 1 ? "1 Notiz" : `${notizenVon(t.id).length} Notizen`}</span>` : ""}
+      ${notizenVon(t.id).length ? `<span class="notiz-zahl zeile-block">${ico("notiz")} ${notizenVon(t.id).length === 1 ? "1 Notiz" : `${notizenVon(t.id).length} Notizen`}</span>` : ""}
       ${etiketten ? `<span class="etiketten">${etiketten}</span>` : ""}
     </span>${punkte.length ? fortschritt(fertig, punkte.length) : ""}</button>
     <button class="dupl-knopf" data-dupl-termin="${t.id}" aria-label="Termin „${esc(t.titel)}“ duplizieren" title="Duplizieren">＋</button></div>`;
@@ -1155,17 +1166,17 @@ function abstandText(n, zeit) {
 }
 
 function fristText(a) {
-  if (!a.faellig) return a.frist_abstand != null && a.status !== "erledigt" ? `📅 ${esc(abstandText(a.frist_abstand, a.frist_zeit))}` : "";
+  if (!a.faellig) return a.frist_abstand != null && a.status !== "erledigt" ? `${ico("kalender")} ${esc(abstandText(a.frist_abstand, a.frist_zeit))}` : "";
   const zeit = a.faellig_zeit ? `${uhr(a.faellig_zeit)}\u00a0Uhr` : "";
-  if (a.status === "erledigt") return `📅 war bis ${esc(langesDatum(a.faellig))}${zeit ? ", " + zeit : ""}`;
+  if (a.status === "erledigt") return `${ico("kalender")} war bis ${esc(langesDatum(a.faellig))}${zeit ? ", " + zeit : ""}`;
   const n = tageBis(a.faellig);
   const jetzt = new Date();
   const vorbei = n === 0 && zeit && a.faellig_zeit.slice(0, 5) < `${pad(jetzt.getHours())}:${pad(jetzt.getMinutes())}`;
   if (n < 0) return `<span class="ueberfaellig">⚠️ überfällig seit ${-n === 1 ? "gestern" : `${-n} Tagen`}</span>`;
   if (vorbei) return `<span class="ueberfaellig">⚠️ überfällig seit ${zeit}</span>`;
-  if (n === 0) return `📅\u00a0<span class="bald">heute ${zeit ? "bis " + zeit : "fällig"}</span>`;
-  if (n === 1) return `📅\u00a0<span class="bald">morgen ${zeit ? "bis " + zeit : "fällig"}</span>`;
-  return `📅 bis ${esc(langesDatum(a.faellig))}${zeit ? ", " + zeit : ""}`;
+  if (n === 0) return `${ico("kalender")}\u00a0<span class="bald">heute ${zeit ? "bis " + zeit : "fällig"}</span>`;
+  if (n === 1) return `${ico("kalender")}\u00a0<span class="bald">morgen ${zeit ? "bis " + zeit : "fällig"}</span>`;
+  return `${ico("kalender")} bis ${esc(langesDatum(a.faellig))}${zeit ? ", " + zeit : ""}`;
 }
 
 // Zuständig: Vorstandsmitglied oder externe Person (Freitext)
@@ -1197,14 +1208,14 @@ function aufgabeHtml(a, { mitProjekt = true, liste = null } = {}) {
   const frist = fristText(a);
   const t = terminVon(a.termin_id);
   const etiketten = [
-    t ? `<span class="etikett termin-etikett" data-zum-termin="${t.id}" role="link" tabindex="0" title="Zum Termin">📅 ${esc(t.titel)} · ${esc(kurzesDatum(t.datum))}</span>` : "",
+    t ? `<span class="etikett termin-etikett" data-zum-termin="${t.id}" role="link" tabindex="0" title="Zum Termin">${ico("kalender")} ${esc(t.titel)} · ${esc(kurzesDatum(t.datum))}</span>` : "",
     mitProjekt ? projektEtikett(projektIdVonAufgabe(a)) : "",
   ].join("");
   return `<article class="aufgabe${a.status === "erledigt" ? " ist-erledigt" : ""}" data-id="${a.id}"${liste ? ` data-liste="${liste}"` : ""}>
     <div class="aufgabe-kopf">
       <div class="aufgabe-text">
         <button class="titel-knopf" data-tun="bearbeiten">${esc(a.titel)}</button>
-        ${wer || frist ? `<div class="meta">${bloecke([wer ? `👤 ${esc(istMeine ? `${wer} (ich)` : wer)}` : "", frist])}</div>` : ""}
+        ${wer || frist ? `<div class="meta">${bloecke([wer ? `${ico("person")} ${esc(istMeine ? `${wer} (ich)` : wer)}` : "", frist])}</div>` : ""}
       </div>
       ${sortierbar ? "" : `<button class="dupl-knopf" data-tun="duplizieren" aria-label="„${esc(a.titel)}“ duplizieren" title="Duplizieren">＋</button>`}
     </div>
@@ -1271,7 +1282,7 @@ function zeichneTermine() {
       // Fristen: klein wie externe Termine, aber dunkelgrün
       const meta = bloecke([
         a.faellig_zeit ? `bis ${uhr(a.faellig_zeit)}\u00a0Uhr` : "",
-        wer ? `👤 ${esc(wer)}${a.zustaendig === S.userId ? " (ich)" : ""}` : "",
+        wer ? `${ico("person")} ${esc(wer)}${a.zustaendig === S.userId ? " (ich)" : ""}` : "",
       ]);
       html += `<button class="termin-extern termin-frist" data-aufgabe="${a.id}">
         <span class="te-datum"><span class="wt">${esc(wochentag(a.faellig))}</span><span class="tg">${alsDatum(a.faellig).getDate()}</span></span>
@@ -1428,9 +1439,9 @@ function terminUebersicht(t) {
   const zeit = t.start_zeit ? (t.end_zeit ? `${uhr(t.start_zeit)}–${uhr(t.end_zeit)}\u00a0Uhr` : `${uhr(t.start_zeit)}\u00a0Uhr`) : "";
   const wer = t.extern ? nameVon(t.zustaendig) : "";
   return `${t.extern ? `<p class="ti-art">Externer Termin</p>` : ""}
-    <p class="ti-zeile">📅 ${bloecke([esc(datum), zeit])}</p>
-    ${t.ort ? `<p class="ti-zeile">📍 ${esc(t.ort)}</p>` : ""}
-    ${wer ? `<p class="ti-zeile">👤 übernimmt: ${esc(wer)}</p>` : ""}
+    <p class="ti-zeile">${ico("kalender")} ${bloecke([esc(datum), zeit])}</p>
+    ${t.ort ? `<p class="ti-zeile">${ico("ort")} ${esc(t.ort)}</p>` : ""}
+    ${wer ? `<p class="ti-zeile">${ico("person")} übernimmt: ${esc(wer)}</p>` : ""}
     ${t.beschreibung ? `<p class="ti-text">${esc(t.beschreibung)}</p>` : ""}
     ${projektLink(t.projekt_id)}`;
 }
@@ -1559,10 +1570,10 @@ function terminInfo(t, ansicht = false) {
   const datum = t.bis_datum && t.bis_datum !== t.datum ? `${langesDatum(t.datum)} bis ${langesDatum(t.bis_datum)}` : langesDatum(t.datum);
   const zeit = t.start_zeit ? (t.end_zeit ? `${uhr(t.start_zeit)}–${uhr(t.end_zeit)}\u00a0Uhr` : `${uhr(t.start_zeit)}\u00a0Uhr`) : "";
   return `${ansicht ? `<p class="ti-art">Termin vom Kreisverband</p>` : `<h3 class="ti-titel">${esc(t.titel)}</h3>`}
-    <p class="ti-zeile">📅 ${bloecke([esc(datum), zeit])}</p>
-    ${t.ort ? `<p class="ti-zeile">📍 ${esc(t.ort)}</p>` : ""}
+    <p class="ti-zeile">${ico("kalender")} ${bloecke([esc(datum), zeit])}</p>
+    ${t.ort ? `<p class="ti-zeile">${ico("ort")} ${esc(t.ort)}</p>` : ""}
     ${t.beschreibung ? `<p class="ti-text">${esc(t.beschreibung)}</p>` : ""}
-    ${t.zustaendig ? `<p class="ti-zeile">👤 übernimmt: ${esc(nameVon(t.zustaendig))}</p>` : ""}
+    ${t.zustaendig ? `<p class="ti-zeile">${ico("person")} übernimmt: ${esc(nameVon(t.zustaendig))}</p>` : ""}
     ${ansicht ? projektLink(t.projekt_id) : ""}
     ${t.link ? `<a class="knopf klein ti-link" href="${esc(t.link)}" target="_blank" rel="noopener">Auf der Website ansehen ↗</a>` : ""}
     <p class="klein ti-hinweis">Kommt automatisch von der Website des Kreisverbands und wird stündlich aktualisiert.${ansicht ? "" : " Hier haltet ihr fest, wer hingeht und wozu er gehört."}</p>`;
@@ -1674,7 +1685,7 @@ function zeichneUnterpunkte() {
   liste.innerHTML = punkte
     .map((a, i) => {
       const wer = werVon(a);
-      const meta = bloecke([wer ? `👤 ${esc(wer)}` : "", fristText(a)]);
+      const meta = bloecke([wer ? `${ico("person")} ${esc(wer)}` : "", fristText(a)]);
       const pfeile = punkteSortieren
         ? `<button type="button" class="punkt-pfeil" data-punkt-hoch="${a.id}" aria-label="Nach oben" ${i === 0 ? "disabled" : ""}>↑</button>
            <button type="button" class="punkt-pfeil" data-punkt-runter="${a.id}" aria-label="Nach unten" ${i === punkte.length - 1 ? "disabled" : ""}>↓</button>`
@@ -2166,7 +2177,7 @@ function fortschritt(erledigt, gesamt, wort = "erledigt") {
   const anteil = gesamt ? erledigt / gesamt : 0;
   return `<span class="fortschritt-text${erledigt === gesamt ? " fertig" : ""}" role="img" aria-label="${erledigt} von ${gesamt} ${wort}">
     <span class="fuellung" style="width:${Math.round(anteil * 100)}%"></span>
-    <span class="label">☑ ${erledigt} von ${gesamt} ${wort}</span></span>`;
+    <span class="label">${ico("haken")} ${erledigt} von ${gesamt} ${wort}</span></span>`;
 }
 
 function zeichneProjekte() {
@@ -2184,11 +2195,11 @@ function zeichneProjekte() {
       const z = projektZahlen(x);
       const wer = nameVon(x.zustaendig);
       const meta = bloecke([
-        wer ? `👤 ${esc(wer)}${x.zustaendig === S.userId ? " (ich)" : ""}` : "",
-        z.naechster ? `📅 nächster Termin: ${esc(langesDatum(z.naechster.datum))}` : "",
-        z.letzter ? `📅 letzter Termin: ${esc(langesDatum(z.letzter.datum))}` : "",
-        !z.naechster && !z.letzter && z.termine.some((t) => !t.datum) ? "📅 Termin in Planung" : "",
-        z.naechster && z.punkteNaechster.length ? `☑ ${z.punkteNaechsterErledigt} von ${z.punkteNaechster.length}` : "",
+        wer ? `${ico("person")} ${esc(wer)}${x.zustaendig === S.userId ? " (ich)" : ""}` : "",
+        z.naechster ? `${ico("kalender")} nächster Termin: ${esc(langesDatum(z.naechster.datum))}` : "",
+        z.letzter ? `${ico("kalender")} letzter Termin: ${esc(langesDatum(z.letzter.datum))}` : "",
+        !z.naechster && !z.letzter && z.termine.some((t) => !t.datum) ? `${ico("kalender")} Termin in Planung` : "",
+        z.naechster && z.punkteNaechster.length ? `${ico("haken")} ${z.punkteNaechsterErledigt} von ${z.punkteNaechster.length}` : "",
         !z.freie.length && !z.termine.length ? "noch leer" : "",
         x.abgeschlossen ? "✔ abgeschlossen" : "",
       ]);
@@ -2273,7 +2284,7 @@ function zeichneProjekte() {
       <button class="dupl-knopf" data-dupl-projekt="${p.id}" aria-label="Projekt duplizieren" title="Duplizieren">＋</button>
       <h2 style="padding-right:3.2rem">📁 ${esc(p.name)}${p.abgeschlossen ? ' <span class="marke">abgeschlossen</span>' : p.in_planung ? ' <span class="marke planung">in Planung</span>' : ""}</h2>
       ${p.beschreibung ? `<p>${esc(p.beschreibung)}</p>` : ""}
-      <p>👤 ${p.zustaendig ? `Zuständig: <strong>${esc(nameVon(p.zustaendig) || "?")}</strong>${p.zustaendig === S.userId ? " (ich)" : ""}` : "Noch niemand zuständig"}</p>
+      <p>${ico("person")} ${p.zustaendig ? `Zuständig: <strong>${esc(nameVon(p.zustaendig) || "?")}</strong>${p.zustaendig === S.userId ? " (ich)" : ""}` : "Noch niemand zuständig"}</p>
       ${z.freie.length ? `<p>${fortschritt(z.freieErledigt, z.freie.length, z.freie.length === 1 ? "Aufgabe erledigt" : "Aufgaben erledigt")}</p>` : ""}
       ${p.in_planung && !p.abgeschlossen ? `<button class="knopf haupt breit" data-aktion="projekt-starten">▶ Projekt starten</button>` : ""}
       <div class="knopf-reihe">
@@ -2300,7 +2311,7 @@ function zeichneProjekte() {
       <div class="bereich-kopf">
         <h2>Aufgaben</h2>
         ${offen.length > 1 ? `<div class="sortier-leiste">
-          <button class="knopf klein" data-aktion="nach-datum" hidden>📅 Nach Datum</button>
+          <button class="knopf klein" data-aktion="nach-datum" hidden>${ico("kalender")} Nach Datum</button>
           <button class="knopf klein" data-aktion="sortieren-umschalten" title="Reihenfolge ändern">↕ Sortieren</button>
         </div>` : ""}
       </div>
