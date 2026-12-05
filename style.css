@@ -1594,3 +1594,6 @@ dialog.schliesst { pointer-events: none; }
   color: #6b5a22; font-size: .85rem; font-weight: 600;
 }
 .termin .notiz-zahl .ico { color: #b08a1c; opacity: 1; }
+/* Externe Termine heute: „Heute“-Pille rechts */
+.termin-extern .te-text { flex: 1 1 auto; min-width: 0; }
+.termin-extern .te-marke { flex: 0 0 auto; align-self: center; margin-left: .5rem; background: var(--weiss); color: var(--tanne); }
