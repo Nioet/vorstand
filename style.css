@@ -1447,8 +1447,8 @@ dialog.schliesst { pointer-events: none; }
     gap: 0 1rem; align-items: start;
   }
   #projekte-liste > .leer, #planung-liste > .leer { grid-column: 1 / -1; }
-  #seite-mehr:not([hidden]) { display: grid; grid-template-columns: repeat(auto-fill, minmax(24rem, 1fr)); gap: 0 1rem; align-items: start; }
-  #seite-mehr > .seiten-kopf, #seite-mehr > .breit { grid-column: 1 / -1; }
+  /* „Mehr“ bleibt untereinander, in lesbarer Breite */
+  #seite-mehr > :not(.seiten-kopf) { max-width: 46rem; }
 }
 
 /* ---------- Computer: Termine bleiben eine chronologische Liste in lesbarer Breite ---------- */

@@ -134,3 +134,5 @@ Der kostenlose Supabase-Plan macht **keine automatischen Backups**. Deshalb in d
 - Kommentare an Aufgaben
 - Öffentlicher Zweit-Kalender für Mitglieder (nur ausgewählte Termine)
 - E-Mail-Erinnerung an fällige Aufgaben
+
+`bewegung.js` enthält Bewegung und Material im Stil von iOS: Fenster als Sheets (herunterziehbar, mit Schließen-Animation), gleitende Markierungen in Dock und Umschaltern, großer Seitentitel mit einklappender Kopfzeile und Zurück-Knopf oben links.
