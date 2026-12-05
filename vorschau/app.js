@@ -875,7 +875,8 @@ function externKarte(t) {
   const punkte = unterpunkteVon(t.id);
   const offen = punkte.filter((a) => a.status !== "erledigt").length;
   const rueck = rueckBloecke(t.id);
-  return `<button class="termin-extern${t.zustaendig ? " uebernommen" : ""}" data-termin="${t.id}">
+  const heuteDabei = t.datum <= heute() && (t.bis_datum || t.datum) >= heute();
+  return `<button class="termin-extern${t.zustaendig ? " uebernommen" : ""}${heuteDabei ? " ist-heute" : ""}" data-termin="${t.id}">
     <span class="te-datum" ${mehrtaegig ? `title="bis ${esc(kurzesDatum(t.bis_datum))}"` : ""}><span class="wt">${esc(wochentag(t.datum))}</span><span class="tg">${alsDatum(t.datum).getDate()}${mehrtaegig ? "+" : ""}</span></span>
     <span class="te-text">
       <span class="te-titel">${esc(t.titel)}</span>
@@ -1162,7 +1163,8 @@ function terminKarte(t, { mitMarke = true, mitProjekt = true } = {}) {
   // Rahmen: alles erledigt = Hellgrün; heute oder vorbei mit offenen Aufgaben = Limette; ohne Aufgaben keiner
   const offen = punkte.length > 0 && !allesErledigt && (laeuft || (t.bis_datum || t.datum) < h);
   const rahmen = allesErledigt ? " alles-erledigt" : offen ? " offen" : "";
-  return `<div class="karte-zeile"><button class="termin${punkte.length ? " mit-balken" : ""}${rahmen}" data-termin="${t.id}">${datumBlock(t.datum)}
+  const zustand = laeuft ? " ist-heute" : (t.datum && (t.bis_datum || t.datum) < h && punkte.length && !allesErledigt) ? " ist-ueberfaellig" : "";
+  return `<div class="karte-zeile"><button class="termin${punkte.length ? " mit-balken" : ""}${rahmen}${zustand}" data-termin="${t.id}">${datumBlock(t.datum)}
     <span class="termin-text">
       <span class="plus-platz" aria-hidden="true"></span>
       <strong>${esc(t.titel)}</strong>${mitMarke && relMarke(t.datum) ? `<span class="zeile-block marke-zeile">${relMarke(t.datum)}</span>` : ""}
@@ -1182,6 +1184,17 @@ function abstandText(n, zeit) {
   if (n === 0) return `am Tag des Termins${z}`;
   const t = Math.abs(n) === 1 ? "1 Tag" : `${Math.abs(n)} Tage`;
   return `${t} ${n < 0 ? "vor" : "nach"} dem Termin${z}`;
+}
+
+// Zustand einer Frist für die Hinterlegung: heute fällig (Limette) oder überfällig (Magenta)
+function fristZustand(a) {
+  if (!a.faellig || a.status === "erledigt") return "";
+  const n = tageBis(a.faellig);
+  if (n < 0) return "ist-ueberfaellig";
+  if (n > 0) return "";
+  const jetzt = new Date();
+  const vorbei = a.faellig_zeit && a.faellig_zeit.slice(0, 5) < `${pad(jetzt.getHours())}:${pad(jetzt.getMinutes())}`;
+  return vorbei ? "ist-ueberfaellig" : "ist-heute";
 }
 
 function fristText(a) {
@@ -1230,7 +1243,7 @@ function aufgabeHtml(a, { mitProjekt = true, liste = null } = {}) {
     t ? `<span class="etikett termin-etikett" data-zum-termin="${t.id}" role="link" tabindex="0" title="Zum Termin">${ico("kalender")} ${esc(t.titel)} · ${esc(kurzesDatum(t.datum))}</span>` : "",
     mitProjekt ? projektEtikett(projektIdVonAufgabe(a)) : "",
   ].join("");
-  return `<article class="aufgabe${a.status === "erledigt" ? " ist-erledigt" : ""}" data-id="${a.id}"${liste ? ` data-liste="${liste}"` : ""}>
+  return `<article class="aufgabe${a.status === "erledigt" ? " ist-erledigt" : ""} ${fristZustand(a)}" data-id="${a.id}"${liste ? ` data-liste="${liste}"` : ""}>
     <div class="aufgabe-kopf">
       <div class="aufgabe-text">
         <button class="titel-knopf" data-tun="bearbeiten"><span class="status-ring ist-${a.status}" aria-hidden="true"></span>${esc(a.titel)}</button>
@@ -1303,7 +1316,7 @@ function zeichneTermine() {
         a.faellig_zeit ? `bis ${uhr(a.faellig_zeit)}\u00a0Uhr` : "",
         wer ? `${ico("person")} ${esc(wer)}${a.zustaendig === S.userId ? " (ich)" : ""}` : "",
       ]);
-      html += `<button class="termin-extern termin-frist" data-aufgabe="${a.id}">
+      html += `<button class="termin-extern termin-frist ${fristZustand(a)}" data-aufgabe="${a.id}">
         <span class="te-datum"><span class="wt">${esc(wochentag(a.faellig))}</span><span class="tg">${alsDatum(a.faellig).getDate()}</span></span>
         <span class="te-text">
           <span class="te-titel">Frist: ${esc(a.titel)}</span>
@@ -1709,7 +1722,7 @@ function zeichneUnterpunkte() {
         ? `<button type="button" class="punkt-pfeil" data-punkt-hoch="${a.id}" aria-label="Nach oben" ${i === 0 ? "disabled" : ""}>${ico("hoch")}</button>
            <button type="button" class="punkt-pfeil" data-punkt-runter="${a.id}" aria-label="Nach unten" ${i === punkte.length - 1 ? "disabled" : ""}>${ico("runter")}</button>`
         : "";
-      return `<li class="punkt${a.status === "erledigt" ? " erledigt" : ""}">
+      return `<li class="punkt${a.status === "erledigt" ? " erledigt" : ""} ${fristZustand(a)}">
         <input type="checkbox" data-punkt-haken="${a.id}" ${a.status === "erledigt" ? "checked" : ""} aria-label="${esc(a.titel)} erledigt">
         <button type="button" class="punkt-text" data-punkt-bearbeiten="${a.id}">
           <span class="punkt-titel">${esc(a.titel)}</span><span class="punkt-meta">${meta}</span>
