@@ -1,0 +1,137 @@
+// ------------------------------------------------------------------
+//  Bewegung und Rückmeldung im Stil von iOS
+//  – Fenster als Sheets: von unten herein, am Kopf nach unten wegziehbar
+//  – übereinanderliegende Fenster: das untere tritt zurück
+//  – Dock: Markierung gleitet zum gewählten Bereich
+//  – großer Seitentitel, der beim Scrollen in die Kopfzeile wandert
+// ------------------------------------------------------------------
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const wenigBewegung = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+const istHandy = () => matchMedia("(max-width: 40rem)").matches;
+
+// Safari zeigt :active auf dem iPhone nur, wenn irgendwo ein touchstart-Listener hängt
+document.addEventListener("touchstart", () => {}, { passive: true });
+
+// ---------- Übereinanderliegende Fenster ----------
+const stapel = [];
+function stapelZeichnen() {
+  stapel.forEach((d, i) => d.classList.toggle("zurueck", i < stapel.length - 1));
+}
+const zeigen = HTMLDialogElement.prototype.showModal;
+HTMLDialogElement.prototype.showModal = function () {
+  this.style.translate = "";
+  zeigen.call(this);
+  if (!stapel.includes(this)) stapel.push(this);
+  stapelZeichnen();
+};
+document.addEventListener("close", (e) => {
+  const d = e.target;
+  if (!(d instanceof HTMLDialogElement)) return;
+  const i = stapel.indexOf(d);
+  if (i >= 0) stapel.splice(i, 1);
+  d.classList.remove("zurueck");
+  stapelZeichnen();
+}, true);
+
+// ---------- Sheet am Kopf nach unten ziehen ----------
+// Folgt dem Finger 1:1; beim Loslassen entscheidet die Schwung-Projektion (wie bei Apple),
+// ob das Fenster zurückfedert oder geschlossen wird.
+const projiziere = (v, rate = 0.998) => (v / 1000) * rate / (1 - rate);   // v in px/s
+const gummiband = (weg, groesse, k = 0.55) => (weg * groesse * k) / (groesse + k * Math.abs(weg));
+
+let zug = null;
+document.addEventListener("pointerdown", (e) => {
+  const kopf = e.target.closest("dialog .dialog-kopf");
+  if (!kopf || !istHandy() || e.target.closest("button, input, select, textarea, a")) return;
+  const d = kopf.closest("dialog");
+  zug = { d, start: e.clientY, verlauf: [{ y: e.clientY, t: e.timeStamp }], id: e.pointerId, bewegt: false };
+  kopf.setPointerCapture(e.pointerId);
+});
+document.addEventListener("pointermove", (e) => {
+  if (!zug || e.pointerId !== zug.id) return;
+  const dy = e.clientY - zug.start;
+  if (!zug.bewegt && Math.abs(dy) < 8) return;          // kleine Schwelle, damit Antippen kein Ziehen wird
+  if (!zug.bewegt) { zug.bewegt = true; zug.d.classList.add("wird-gezogen"); }
+  const h = zug.d.offsetHeight;
+  const y = dy >= 0 ? dy : gummiband(dy, h);              // nach oben: weicher Widerstand
+  zug.d.style.translate = `0 ${y}px`;
+  zug.verlauf.push({ y: e.clientY, t: e.timeStamp });
+  if (zug.verlauf.length > 6) zug.verlauf.shift();
+});
+function zugEnde(e) {
+  if (!zug || e.pointerId !== zug.id) return;
+  const { d, start, verlauf, bewegt } = zug;
+  zug = null;
+  d.classList.remove("wird-gezogen");
+  if (!bewegt) return;
+  const a = verlauf[0], b = verlauf[verlauf.length - 1];
+  const v = b.t > a.t ? ((b.y - a.y) / (b.t - a.t)) * 1000 : 0;   // px/s
+  const dy = e.clientY - start;
+  const ziel = dy + projiziere(v);
+  if (dy > 0 && ziel > d.offsetHeight * 0.35) {
+    // Schließen: wie das X; die CSS-Übergänge führen das Fenster vom aktuellen Punkt nach unten
+    const x = d.querySelector("[data-schliessen]");
+    d.style.translate = "";
+    if (x) x.click(); else d.close("abbrechen");
+  } else {
+    d.style.translate = "";                                // federt zurück (Übergang in CSS)
+  }
+}
+document.addEventListener("pointerup", zugEnde);
+document.addEventListener("pointercancel", zugEnde);
+
+// ---------- Dock: gleitende Markierung ----------
+const dock = $(".leiste .dock");
+if (dock) {
+  const marke = document.createElement("span");
+  marke.className = "dock-marke";
+  marke.setAttribute("aria-hidden", "true");
+  dock.prepend(marke);
+  let erstesMal = true;
+  const setzen = () => {
+    const aktiv = $("button.aktiv", dock);
+    if (!aktiv) { marke.style.opacity = "0"; return; }
+    if (erstesMal) marke.style.transition = "none";
+    marke.style.opacity = "1";
+    marke.style.width = `${aktiv.offsetWidth}px`;
+    marke.style.transform = `translateX(${aktiv.offsetLeft}px)`;
+    if (erstesMal) { marke.offsetWidth; marke.style.transition = ""; erstesMal = false; }
+  };
+  new MutationObserver(setzen).observe(dock, { subtree: true, attributes: true, attributeFilter: ["class"] });
+  new ResizeObserver(setzen).observe(dock);
+  setzen();
+}
+
+// ---------- Großer Seitentitel ----------
+const NAMEN = { termine: "Termine", aufgaben: "Aufgaben", projekte: "Projekte", mehr: "Mehr" };
+const kopf = $(".kopf");
+const kopfTitel = document.createElement("span");
+kopfTitel.className = "kopf-titel";
+kopf?.append(kopfTitel);
+const beobachter = new IntersectionObserver((eintraege) => {
+  for (const e of eintraege) {
+    if (e.target.closest(".seite")?.hidden) continue;
+    kopf.classList.toggle("eingeklappt", !e.isIntersecting);
+  }
+}, { rootMargin: "-56px 0px 0px 0px" });
+for (const [id, name] of Object.entries(NAMEN)) {
+  const seite = $("#seite-" + id);
+  if (!seite) continue;
+  const t = document.createElement("div");
+  t.className = "seiten-kopf";
+  t.innerHTML = `<span class="seiten-marke">Vorstand Grüne BK · Vorschau</span><h1 class="seiten-titel">${name}</h1>`;
+  seite.prepend(t);
+  beobachter.observe(t.querySelector(".seiten-titel"));
+}
+const titelSetzen = () => {
+  const offen = Object.keys(NAMEN).find((id) => !$("#seite-" + id)?.hidden);
+  kopfTitel.textContent = offen ? NAMEN[offen] : "Archiv";
+  kopf.classList.toggle("ohne-grossen-titel", !offen);
+  const t = offen && $(`#seite-${offen} .seiten-titel`);
+  kopf.classList.toggle("eingeklappt", !!t && t.getBoundingClientRect().bottom < 56);
+};
+for (const s of $$(".seite")) new MutationObserver(titelSetzen).observe(s, { attributes: true, attributeFilter: ["hidden"] });
+titelSetzen();
+// Tippen auf die Kopfzeile scrollt nach oben (wie die Statusleiste bei iOS)
+kopf?.addEventListener("click", () => window.scrollTo({ top: 0, behavior: wenigBewegung() ? "auto" : "smooth" }));
