@@ -1610,3 +1610,23 @@ dialog.schliesst { pointer-events: none; }
   .dringend-liste > .aufgabe { margin: 0; }
 }
 @media (min-width: 52rem) { .filter-zeile { justify-content: flex-start; } .filter-zeile .filter-auswahl { flex: 0 1 22rem; } }
+
+/* ---------- Filterzeile (Projektauswahl + Sortieren) im iOS-Stil ----------
+   Beide als gleich hohe, weiße Pillen ohne harte Ränder; eigener Pfeil statt Browser-Standard */
+.filter-zeile { align-items: center; gap: .6rem; }
+.filter-zeile .filter-auswahl {
+  -webkit-appearance: none; appearance: none;
+  height: 2.6rem; min-height: 2.6rem; padding: 0 2.4rem 0 1rem;
+  border: none; border-radius: 999px; background-color: var(--weiss);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M8 10l4 4 4-4' fill='none' stroke='%23005437' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right .8rem center; background-size: 1.1rem;
+  box-shadow: 0 1px 2px rgba(70, 50, 20, .08), 0 0 0 .5px rgba(70, 50, 20, .08);
+  font: inherit; font-size: .95rem; font-weight: 600; color: var(--text);
+}
+.filter-zeile .sortier-leiste .knopf {
+  height: 2.6rem; min-height: 2.6rem; padding: 0 1rem; border: none; border-radius: 999px;
+  background: var(--weiss); color: var(--tanne); font-size: .95rem;
+  box-shadow: 0 1px 2px rgba(70, 50, 20, .08), 0 0 0 .5px rgba(70, 50, 20, .08);
+}
+.filter-zeile .sortier-leiste .knopf.aktiv { background: var(--tanne); color: var(--weiss); }
+.filter-zeile { margin-bottom: 1rem; }
