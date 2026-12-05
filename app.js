@@ -1942,6 +1942,15 @@ function zeichneAufgaben() {
     </section>`;
   }
   $("#aufgaben-board").innerHTML = html;
+  // Heute fällig und überfällig: zusätzlich ganz oben (überfällige zuerst, dann nach Frist)
+  const dringend = liste
+    .filter((a) => fristZustand(a))
+    .sort((x, y) => (fristZustand(x) === fristZustand(y) ? 0 : fristZustand(x) === "ist-ueberfaellig" ? -1 : 1)
+      || `${x.faellig}${x.faellig_zeit || ""}`.localeCompare(`${y.faellig}${y.faellig_zeit || ""}`));
+  $("#aufgaben-dringend").innerHTML = dringend.length
+    ? `<h2 class="monat">Heute und überfällig <span class="anzahl">${dringend.length}</span></h2>
+       <div class="dringend-liste">${dringend.map((a) => aufgabeHtml(a, { mitProjekt: !S.projektFilter })).join("")}</div>`
+    : "";
   sortierKnoepfeAktualisieren();
 }
 
