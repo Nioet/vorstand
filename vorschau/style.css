@@ -1585,3 +1585,12 @@ dialog.schliesst { pointer-events: none; }
 .aufgabe.ist-heute .etikett { background: var(--weiss); }
 .aufgabe.ist-heute .dupl-knopf { background: var(--weiss); border-color: var(--weiss); }
 .aufgabe.ist-heute .bald, .punkt.ist-heute .bald, .termin.ist-heute .marke { background: var(--weiss); }
+
+/* „1 Notiz“ auf der Terminkarte: gelbe Pille in der Notiz-Farbe */
+.termin .notiz-zahl {
+  display: inline-flex; align-items: center; gap: .3rem; width: fit-content;
+  margin-top: .3rem; padding: .15rem .65rem .15rem .5rem; border-radius: 999px;
+  background: var(--notiz-papier); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--notiz-strich) 45%, transparent);
+  color: #6b5a22; font-size: .85rem; font-weight: 600;
+}
+.termin .notiz-zahl .ico { color: #b08a1c; opacity: 1; }
