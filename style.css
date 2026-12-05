@@ -1350,10 +1350,19 @@ dialog.schliesst { pointer-events: none; }
 
 /* ---------- Termin: Tannengrün ---------- */
 .etikett.termin-etikett { background: var(--art-termin-hell); color: var(--art-termin); }
-/* Terminkarten im hellen Tannengrün; das Datumsquadrat wird weiß */
-.termin, .termin.mit-balken::before { background: var(--art-termin-flaeche); }
-.termin .datum-block { background: var(--weiss); }
-.termin.mit-balken { background: #d3e2d8; }   /* nicht gefüllter Teil des Balkens, etwas dunkler */
+/* Eigene Termine: äußerer Rahmen im Grün der externen Termine, Textfläche weiß.
+   Bei Karten mit Aufgaben ist der Rahmen zugleich der Fortschrittsbalken. */
+:root { --termin-rahmen: #d4e4cc; }
+.termin { background: var(--weiss); }
+.termin.mit-balken { background: var(--termin-rahmen); }
+.termin.mit-balken::before { background: var(--weiss); }
+.termin:not(.mit-balken) {
+  border: var(--balken-rand) solid var(--termin-rahmen);
+  padding: var(--abstand);
+}
+.karte-zeile > .termin:not(.mit-balken) + .dupl-knopf {
+  top: calc(var(--balken-rand) + var(--abstand)); right: calc(var(--balken-rand) + var(--abstand));
+}
 #dialog-termin .dialog-kopf h2::before { content: "Termin"; color: var(--art-termin); }
 
 /* ---------- Projekt: Blau ---------- */
@@ -1419,3 +1428,26 @@ dialog.schliesst { pointer-events: none; }
 .seite .umschalter { margin-bottom: 1rem; }
 #projekte-uebersicht > .knopf.breit + .monat,
 .umschalter + #termin-liste > .monat:first-child { margin-top: 0; }
+
+/* ---------- Fortschrittsbalken der Projekte: Grund so dunkel wie der Seitenhintergrund ---------- */
+.projekt-karte > .fortschritt-text, .projekt-karte.ist-planung > .fortschritt-text,
+#projekt-detail .fortschritt-text { background: var(--sand); }
+
+/* ---------- Computer: Platz nutzen ---------- */
+@media (min-width: 52rem) {
+  .inhalt { max-width: 76rem; padding-left: 1.5rem; padding-right: 1.5rem; }
+  /* Neu-Knopf und Umschalter nicht über die volle Breite */
+  .seiten-kopf + .knopf.breit, .seiten-kopf + #projekte-uebersicht > .knopf.breit:first-child {
+    width: auto; display: inline-flex; align-items: center; gap: .4rem; padding: 0 1.4rem; margin-right: .8rem;
+  }
+  .seite .umschalter { display: inline-flex; vertical-align: top; min-width: 22rem; }
+  /* Karten nebeneinander; Monats- und Bereichsüberschriften über die ganze Breite */
+  #termin-liste, #projekte-liste, #planung-liste {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(21rem, 1fr));
+    gap: 0 1rem; align-items: start;
+  }
+  #termin-liste > .monat { grid-column: 1 / -1; }
+  #termin-liste > .leer, #projekte-liste > .leer, #planung-liste > .leer { grid-column: 1 / -1; }
+  #seite-mehr:not([hidden]) { display: grid; grid-template-columns: repeat(auto-fill, minmax(24rem, 1fr)); gap: 0 1rem; align-items: start; }
+  #seite-mehr > .seiten-kopf, #seite-mehr > .breit { grid-column: 1 / -1; }
+}
