@@ -1336,8 +1336,9 @@ dialog.schliesst { pointer-events: none; }
   --art-termin-hell: #dceae2;
   --notiz-papier: #fdf5d8;
   --notiz-strich: #e3bd4c;
-  /* Karten nicht reinweiß, sondern warm gebrochen: weichere Kante zum Beige */
-  --karte-grund: #fcfaf5;
+  /* Karten weiß (klarer Kontrast zum Beige), die Kante wird über einen weichen Schatten gezogen */
+  --karte-grund: var(--weiss);
+  --art-termin-flaeche: #e2ede6;   /* helles Tannengrün als Grund der Terminkarten */
 }
 
 /* ---------- Weichere Karten ---------- */
@@ -1349,6 +1350,10 @@ dialog.schliesst { pointer-events: none; }
 
 /* ---------- Termin: Tannengrün ---------- */
 .etikett.termin-etikett { background: var(--art-termin-hell); color: var(--art-termin); }
+/* Terminkarten im hellen Tannengrün; das Datumsquadrat wird weiß */
+.termin, .termin.mit-balken::before { background: var(--art-termin-flaeche); }
+.termin .datum-block { background: var(--weiss); }
+.termin.mit-balken { background: #d3e2d8; }   /* nicht gefüllter Teil des Balkens, etwas dunkler */
 #dialog-termin .dialog-kopf h2::before { content: "Termin"; color: var(--art-termin); }
 
 /* ---------- Projekt: Blau ---------- */
@@ -1396,3 +1401,21 @@ dialog.schliesst { pointer-events: none; }
   display: block; font-size: .72rem; font-weight: 750; letter-spacing: .07em; text-transform: uppercase;
   line-height: 1.2; margin-bottom: .1rem;
 }
+
+/* ---------- Aufgaben-Seite: Spalten ohne eigene Hinterlegung ---------- */
+.spalte { background: transparent; padding: .3rem 0 .6rem; }
+.spalte h2 { padding: 0 .2rem; }
+
+/* ---------- Umschalter wie bei iOS: heller Grund, weiße Markierung ----------
+   So unterscheiden sie sich klar von den tannengrünen Neu-Knöpfen */
+.umschalter { background: rgba(70, 50, 20, .08); box-shadow: none; }
+.umschalter-marke { background: var(--weiss); box-shadow: 0 1px 3px rgba(0, 0, 0, .12), 0 0 0 .5px rgba(0, 0, 0, .04); }
+.umschalter button { color: var(--grau); }
+.umschalter button.aktiv { color: var(--text); }
+
+/* ---------- Einheitliche Abstände: Titel → Neu-Knopf → Umschalter → Überschrift ---------- */
+.seiten-kopf + .knopf.breit,
+.seiten-kopf + #projekte-uebersicht > .knopf.breit:first-child { margin-top: 0; margin-bottom: 1rem; }
+.seite .umschalter { margin-bottom: 1rem; }
+#projekte-uebersicht > .knopf.breit + .monat,
+.umschalter + #termin-liste > .monat:first-child { margin-top: 0; }
