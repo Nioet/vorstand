@@ -4,15 +4,16 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Vorstand</title>
-  <meta name="theme-color" content="#005437">
+  <meta name="theme-color" content="#f5f1e9">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon-192.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Vorstand">
-  <link rel="stylesheet" href="style.css?v=20261204c">
+  <link rel="stylesheet" href="style.css?v=20261205a">
   <script src="config.js"></script>
-  <script type="module" src="app.js?v=20261204c"></script>
+  <script type="module" src="bewegung.js?v=20261205a"></script>
+  <script type="module" src="app.js?v=20261205a"></script>
 </head>
 <body>
   <!-- Ladeanzeige -->
@@ -53,7 +54,7 @@
     <main class="inhalt">
       <!-- Termine -->
       <section id="seite-termine" class="seite">
-        <button class="knopf haupt breit" data-aktion="neuer-termin">＋ Neuer Termin</button>
+        <button class="knopf haupt breit" data-aktion="neuer-termin"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> Neuer Termin</button>
         <div class="umschalter" role="tablist" aria-label="Zeitraum">
           <button role="tab" class="aktiv" data-zeitraum="kommend">Kommende</button>
           <button role="tab" data-zeitraum="vergangen">Vergangene</button>
@@ -63,7 +64,7 @@
 
       <!-- Aufgaben -->
       <section id="seite-aufgaben" class="seite" hidden>
-        <button class="knopf haupt breit" data-aktion="neue-aufgabe">＋ Neue Aufgabe</button>
+        <button class="knopf haupt breit" data-aktion="neue-aufgabe"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> Neue Aufgabe</button>
         <div class="umschalter" role="tablist" aria-label="Filter">
           <button role="tab" class="aktiv" data-filter="meine">Meine</button>
           <button role="tab" data-filter="alle">Alle</button>
@@ -72,28 +73,29 @@
         <div class="filter-zeile">
           <select id="aufgaben-projekt" class="filter-auswahl" aria-label="Nach Projekt filtern"></select>
           <div class="sortier-leiste">
-            <button class="knopf klein" data-aktion="nach-datum" hidden>📅 Nach Datum</button>
-            <button class="knopf klein" data-aktion="sortieren-umschalten" title="Reihenfolge ändern">↕ Sortieren</button>
+            <button class="knopf klein" data-aktion="nach-datum" hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg> Nach Datum</button>
+            <button class="knopf klein" data-aktion="sortieren-umschalten" title="Reihenfolge ändern"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 19V5M4.5 8.5L8 5l3.5 3.5M16 5v14M12.5 15.5L16 19l3.5-3.5"/></svg> Sortieren</button>
           </div>
         </div>
+        <div id="aufgaben-dringend"></div>
         <div id="aufgaben-board" class="board"></div>
       </section>
 
       <!-- Projekte -->
       <section id="seite-projekte" class="seite" hidden>
         <div id="projekte-uebersicht">
-          <button class="knopf haupt breit" data-aktion="neues-projekt">＋ Neues Projekt</button>
+          <button class="knopf haupt breit" data-aktion="neues-projekt"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> Neues Projekt</button>
           <h2 class="monat">Projekte</h2>
           <div id="projekte-liste"></div>
 
           <section class="projekt-abschnitt">
             <h2 class="monat">In Planung</h2>
             <div id="planung-liste"></div>
-            <button class="knopf breit" data-aktion="neue-planung">＋ Neues Projekt in Planung</button>
+            <button class="knopf haupt breit" data-aktion="neue-planung"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> Neues Projekt in Planung</button>
           </section>
 
           <button type="button" class="karte archiv-zugang projekt-archiv-zugang" data-aktion="projekt-archiv">
-            <span class="archiv-zugang-titel">🗄 Projekt-Archiv</span>
+            <span class="archiv-zugang-titel"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="4.5" rx="1.2"/><path d="M5 9v9a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 18V9M10 13h4"/></svg> Projekt-Archiv</span>
             <span class="klein" id="projekt-archiv-anzahl">Abgeschlossene Projekte</span>
           </button>
         </div>
@@ -104,7 +106,7 @@
       <!-- Mehr -->
       <section id="seite-mehr" class="seite" hidden>
         <button class="karte archiv-zugang" id="archiv-oeffnen" type="button">
-          <span class="archiv-zugang-titel">📚 Archiv</span>
+          <span class="archiv-zugang-titel"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.8C10 5.3 7.5 4.8 4 4.8v13c3.5 0 6 .5 8 2 2-1.5 4.5-2 8-2v-13c-3.5 0-6 .5-8 2zM12 6.8v13"/></svg> Archiv</span>
           <span class="klein">Was haben wir schon mal geschrieben? Hallo BK, Website, Anträge und Presse durchsuchen.</span>
         </button>
 
@@ -127,7 +129,7 @@
           <h2>Kalender aufs Handy holen</h2>
           <p>Damit erscheinen alle Termine und Aufgaben-Fristen automatisch in deinem normalen Handy-Kalender.</p>
           <div class="knopf-reihe">
-            <a id="abo-webcal" class="knopf haupt" href="#">📅 Abonnieren</a>
+            <a id="abo-webcal" class="knopf haupt" href="#"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg> Abonnieren</a>
             <button id="abo-kopieren" class="knopf">Link kopieren</button>
           </div>
           <details class="hilfe">
@@ -163,12 +165,12 @@
         <div class="karte">
           <h2>Datensicherung</h2>
           <p>Lädt alle Termine, Aufgaben und Projekte als Datei herunter. Am besten etwa einmal im Monat sichern und die Datei in der Grünen Wolke ablegen.</p>
-          <button id="sichern" class="knopf haupt breit">💾 Daten sichern</button>
+          <button id="sichern" class="knopf haupt breit"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19.5h14"/></svg> Daten sichern</button>
           <p id="letzte-sicherung" class="klein"></p>
           <details class="hilfe">
             <summary>Sicherung wiederherstellen</summary>
             <p>Wähle eine Sicherungsdatei aus. Gelöschte Einträge kommen zurück, geänderte werden auf den Stand der Sicherung zurückgesetzt. Was nach der Sicherung neu angelegt wurde, bleibt erhalten.</p>
-            <label for="sicherung-datei" class="knopf breit">📂 Sicherungsdatei auswählen</label>
+            <label for="sicherung-datei" class="knopf breit"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7.5 8.5L12 4l4.5 4.5M5 19.5h14"/></svg> Sicherungsdatei auswählen</label>
             <input id="sicherung-datei" type="file" accept=".json,application/json" hidden>
           </details>
         </div>
@@ -185,7 +187,7 @@
 
       <!-- Archiv: frühere Texte durchsuchen (nur lesen) -->
       <section id="seite-archiv" class="seite" hidden>
-        <button class="knopf leise archiv-zurueck" id="archiv-zurueck" type="button">← Mehr</button>
+        <button class="knopf leise archiv-zurueck" id="archiv-zurueck" type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg> Mehr</button>
         <div id="archiv-liste-bereich">
           <h2 class="archiv-kopf">Archiv</h2>
           <input id="archiv-suche" class="archiv-suche" type="search" enterkeyhint="search" autocomplete="off"
@@ -199,18 +201,18 @@
           <h2 id="archiv-text-titel"></h2>
           <div id="archiv-text-inhalt" class="archiv-inhalt"></div>
           <button id="archiv-kopieren" class="knopf haupt breit" type="button">Text kopieren</button>
-          <a id="archiv-original" class="knopf breit" target="_blank" rel="noopener">Original öffnen ↗</a>
-          <button id="archiv-text-zurueck" class="knopf leise breit" type="button">← Zurück zur Liste</button>
+          <a id="archiv-original" class="knopf breit" target="_blank" rel="noopener">Original öffnen <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 16L17 7M9.5 7H17v7.5"/></svg></a>
+          <button id="archiv-text-zurueck" class="knopf leise breit" type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg> Zurück zur Liste</button>
         </article>
       </section>
     </main>
 
     <nav class="leiste" aria-label="Bereiche">
       <div class="dock">
-        <button data-seite="termine" class="aktiv"><span aria-hidden="true">📅</span>Termine</button>
-        <button data-seite="aufgaben"><span aria-hidden="true">✅</span>Aufgaben</button>
-        <button data-seite="projekte"><span aria-hidden="true">📁</span>Projekte</button>
-        <button data-seite="mehr"><span aria-hidden="true">☰</span>Mehr</button>
+        <button data-seite="termine" class="aktiv"><svg class="dock-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Termine</button>
+        <button data-seite="aufgaben"><svg class="dock-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M8.2 12.3l2.6 2.6 5-5.2"/></svg>Aufgaben</button>
+        <button data-seite="projekte"><svg class="dock-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.5A2 2 0 0 1 5.5 5.5h3.8l2 2h7.2a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg>Projekte</button>
+        <button data-seite="mehr"><svg class="dock-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="1.6" class="voll"/><circle cx="12" cy="12" r="1.6" class="voll"/><circle cx="18" cy="12" r="1.6" class="voll"/></svg>Mehr</button>
       </div>
     </nav>
   </div>
@@ -220,14 +222,14 @@
     <form method="dialog" id="form-termin">
       <div class="dialog-kopf">
         <h2 id="termin-ueberschrift">Neuer Termin</h2>
-        <button type="button" class="dialog-zu" data-schliessen autofocus aria-label="Schließen">✕</button>
+        <button type="button" class="dialog-zu" data-schliessen autofocus aria-label="Schließen"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>
       </div>
       <div id="t-info" class="termin-info" hidden></div>
 
       <div id="t-rueck" class="rueck-bereich" hidden>
         <div class="rueck-knoepfe">
-          <button type="button" class="knopf" data-rueck="ja">✓ Bin dabei</button>
-          <button type="button" class="knopf" data-rueck="nein">✗ Kann nicht</button>
+          <button type="button" class="knopf" data-rueck="ja"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg> Bin dabei</button>
+          <button type="button" class="knopf" data-rueck="nein"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg> Kann nicht</button>
         </div>
         <div id="t-rueck-liste" class="rueck-liste"></div>
       </div>
@@ -269,7 +271,7 @@
         <div id="t-schichten-edit" class="schichten-edit" hidden>
           <div class="schicht-zeile schicht-kopfzeile" aria-hidden="true"><span>Von</span><span>Bis</span><span>Plätze</span><span></span></div>
           <div id="t-schichten-liste"></div>
-          <button type="button" id="t-schicht-dazu" class="knopf klein">＋ Weitere Schicht</button>
+          <button type="button" id="t-schicht-dazu" class="knopf klein"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> Weitere Schicht</button>
         </div>
       </div>
 
@@ -304,14 +306,14 @@
         <div class="bereich-kopf">
           <h3>Aufgaben</h3>
           <div class="sortier-leiste" id="t-sortier-leiste">
-            <button type="button" class="knopf klein" id="t-nach-datum">📅 Nach Datum</button>
-            <button type="button" class="knopf klein" id="t-sortieren" title="Reihenfolge ändern">↕ Sortieren</button>
+            <button type="button" class="knopf klein" id="t-nach-datum"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg> Nach Datum</button>
+            <button type="button" class="knopf klein" id="t-sortieren" title="Reihenfolge ändern"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 19V5M4.5 8.5L8 5l3.5 3.5M16 5v14M12.5 15.5L16 19l3.5-3.5"/></svg> Sortieren</button>
           </div>
         </div>
         <ul id="t-unterpunkte" class="checkliste"></ul>
         <div class="zeile neuer-punkt-zeile">
           <input id="t-neuer-punkt" placeholder="z. B. Raum buchen" aria-label="Neue Aufgabe" enterkeyhint="done">
-          <button type="button" id="t-punkt-dazu" class="knopf haupt plus-knopf" aria-label="Aufgabe hinzufügen" title="Aufgabe hinzufügen">＋</button>
+          <button type="button" id="t-punkt-dazu" class="knopf haupt plus-knopf" aria-label="Aufgabe hinzufügen" title="Aufgabe hinzufügen"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
         </div>
         <p id="t-punkte-hinweis" class="klein"></p>
       </div>
@@ -321,14 +323,14 @@
         <ul id="t-notiz-liste" class="notiz-liste"></ul>
         <div class="zeile neuer-punkt-zeile">
           <textarea id="t-neue-notiz" rows="1" placeholder="Notiz hinzufügen" aria-label="Neue Notiz" enterkeyhint="done"></textarea>
-          <button type="button" id="t-notiz-dazu" class="knopf haupt plus-knopf" aria-label="Notiz hinzufügen" title="Notiz hinzufügen">＋</button>
+          <button type="button" id="t-notiz-dazu" class="knopf haupt plus-knopf" aria-label="Notiz hinzufügen" title="Notiz hinzufügen"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
         </div>
       </div>
 
       <div id="t-aufgaben-platz"></div>
       <div class="knopf-reihe termin-ansicht-knoepfe">
-        <button type="button" id="t-uebernehmen" class="knopf" hidden>📅 Als eigenen Termin übernehmen</button>
-        <button type="button" id="t-bearbeiten" class="knopf" hidden>✏️ Termin bearbeiten</button>
+        <button type="button" id="t-uebernehmen" class="knopf" hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg> Als eigenen Termin übernehmen</button>
+        <button type="button" id="t-bearbeiten" class="knopf" hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 19.5l1-4L15.8 5.2a2 2 0 0 1 2.9 0l.1.1a2 2 0 0 1 0 2.9L8.5 18.5z"/><path d="M14 7l3 3"/></svg> Termin bearbeiten</button>
       </div>
 
       <div class="dialog-knoepfe" id="t-knoepfe">
@@ -344,7 +346,7 @@
     <form method="dialog" id="form-aufgabe">
       <div class="dialog-kopf">
         <h2 id="aufgabe-ueberschrift">Neue Aufgabe</h2>
-        <button type="button" class="dialog-zu" data-schliessen autofocus aria-label="Schließen">✕</button>
+        <button type="button" class="dialog-zu" data-schliessen autofocus aria-label="Schließen"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>
       </div>
       <label for="a-titel">Was ist zu tun?</label>
       <input id="a-titel" required placeholder="z. B. Flyer bestellen">
@@ -393,7 +395,7 @@
     <form method="dialog" id="form-projekt">
       <div class="dialog-kopf">
         <h2 id="projekt-ueberschrift">Neues Projekt</h2>
-        <button type="button" class="dialog-zu" data-schliessen autofocus aria-label="Schließen">✕</button>
+        <button type="button" class="dialog-zu" data-schliessen autofocus aria-label="Schließen"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>
       </div>
       <label for="p-name">Name</label>
       <input id="p-name" required placeholder="z. B. Kommunalwahl 2026">
@@ -420,7 +422,7 @@
     <form method="dialog" id="form-dupl-termin">
       <div class="dialog-kopf">
         <h2>Termin duplizieren</h2>
-        <button type="button" class="dialog-zu" data-schliessen autofocus aria-label="Schließen">✕</button>
+        <button type="button" class="dialog-zu" data-schliessen autofocus aria-label="Schließen"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>
       </div>
       <p id="dt-info"></p>
       <label for="dt-datum">Neues Datum</label>
@@ -448,7 +450,7 @@
     <form method="dialog" id="form-dupl-projekt">
       <div class="dialog-kopf">
         <h2>Projekt duplizieren</h2>
-        <button type="button" class="dialog-zu" data-schliessen autofocus aria-label="Schließen">✕</button>
+        <button type="button" class="dialog-zu" data-schliessen autofocus aria-label="Schließen"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>
       </div>
       <p id="dp-info"></p>
       <label for="dp-name">Name des neuen Projekts</label>

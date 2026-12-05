@@ -1143,8 +1143,490 @@ h1, h2, h3, .dialog-kopf h2, .termin-text strong, .te-titel, .punkt-titel,
 .notiz-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .notiz-meta { display: block; margin-top: .2rem; font-size: .8rem; color: var(--grau); }
 .notiz-knoepfe { display: flex; gap: 0; flex-shrink: 0; margin-top: -.35rem; }
-.notiz-knoepfe .punkt-pfeil { border: none; background: none; font-size: 1rem; width: 2.4rem; height: 2.4rem; }
+.notiz-knoepfe .punkt-pfeil { border: none; background: none !important; font-size: 1rem; width: 2.4rem; height: 2.4rem; }
 .notiz-knoepfe .punkt-weg { width: 2.4rem; height: 2.4rem; }
 .notiz-feld { width: 100%; min-height: 4.5rem; }
 #t-neue-notiz { resize: none; min-height: 2.85rem; line-height: 1.35; }
 .notiz-zahl { font-size: .9rem; color: var(--grau); }
+
+/* =====================================================================
+   Bewegung, Material und Rückmeldung im Stil von iOS
+   ===================================================================== */
+:root { --sheet-kurve: cubic-bezier(.32, .72, 0, 1); }
+
+/* ---------- Einfarbige Symbole ---------- */
+.ico {
+  width: 1.05em; height: 1.05em; vertical-align: -.16em;
+  fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round;
+  opacity: .8;
+}
+.fortschritt-text .ico { opacity: 1; }
+
+/* ---------- Kopfzeile: durchsichtig, Seitentitel groß im Inhalt ---------- */
+.kopf {
+  background: transparent;
+  color: var(--text);
+  padding: env(safe-area-inset-top) 1rem 0;
+  min-height: calc(2.75rem + env(safe-area-inset-top));
+  display: flex; align-items: center; justify-content: center;
+  transition: background-color .25s, box-shadow .25s;
+}
+.kopf .app-titel { display: none; }
+.kopf-titel {
+  font-weight: 650; font-size: 1.05rem; letter-spacing: -.01em;
+  opacity: 0; transform: translateY(.3rem);
+  transition: opacity .2s, transform .3s var(--sheet-kurve);
+}
+.kopf.eingeklappt, .kopf.ohne-grossen-titel {
+  background: rgba(245, 241, 233, .72);
+  -webkit-backdrop-filter: blur(20px) saturate(1.6);
+  backdrop-filter: blur(20px) saturate(1.6);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, .06);
+}
+.kopf.eingeklappt .kopf-titel, .kopf.ohne-grossen-titel .kopf-titel { opacity: 1; transform: none; }
+.inhalt { padding-top: .25rem; }
+.seiten-kopf { margin: 0 0 .9rem; }
+.seiten-marke {
+  display: block; font-size: .78rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+  color: var(--tanne);
+}
+.seiten-titel { font-size: 2.1rem; line-height: 1.1; letter-spacing: -.025em; margin: .1rem 0 0; font-weight: 750; }
+
+/* ---------- Typografie: große Schrift etwas enger ---------- */
+h2, dialog h2, #termin-ueberschrift { letter-spacing: -.015em; }
+.termin-text strong, .projekt-karte strong { letter-spacing: -.01em; }
+
+/* ---------- Antippen: sofortige Rückmeldung beim Drücken ---------- */
+.termin, .projekt-karte, .aufgabe, .archiv-eintrag, .termin-extern, .knopf, .dupl-knopf, .leiste button {
+  transition: transform .22s var(--sheet-kurve), filter .2s;
+}
+.termin:active, .projekt-karte:active, .aufgabe:active, .archiv-eintrag:active, .termin-extern:active {
+  transform: scale(.975);
+}
+.knopf:active, .dupl-knopf:active { transform: scale(.96); }
+.leiste button:active { transform: scale(.92); }
+
+/* ---------- Dock: einfarbige Symbole, gleitende Markierung ---------- */
+.leiste .dock { position: relative; }
+.leiste button { position: relative; z-index: 1; background: none !important; }
+.leiste button.aktiv { color: var(--weiss); }
+.dock-ico {
+  width: 1.6rem; height: 1.6rem;
+  fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+}
+.dock-ico .voll { fill: currentColor; stroke: none; }
+.dock-marke {
+  position: absolute; z-index: 0; top: 0; left: 0;
+  border-radius: calc(var(--r-karte) - 6px);
+  background: var(--tanne);
+  transition: transform .45s var(--sheet-kurve), width .45s var(--sheet-kurve), opacity .2s;
+}
+
+/* ---------- Fenster als Sheets ---------- */
+dialog {
+  transition: translate .45s var(--sheet-kurve), scale .35s var(--sheet-kurve), opacity .25s,
+              filter .3s, overlay .45s allow-discrete, display .45s allow-discrete;
+}
+dialog::backdrop {
+  transition: background-color .3s, overlay .45s allow-discrete, display .45s allow-discrete;
+}
+@starting-style { dialog[open]::backdrop { background-color: transparent; } }
+dialog:not([open])::backdrop { background-color: transparent; }
+@media (max-width: 40rem) {
+  dialog[open] { translate: 0 0; }
+  dialog:not([open]) { translate: 0 100%; }
+  @starting-style { dialog[open] { translate: 0 100%; } }
+  dialog.wird-gezogen { transition: none; }
+  /* Griff oben: zeigt, dass man das Fenster nach unten ziehen kann */
+  .dialog-kopf { touch-action: none; }
+  .dialog-kopf::before {
+    content: ""; position: absolute; top: 6px; left: 50%; translate: -50% 0;
+    width: 2.4rem; height: 5px; border-radius: 3px; background: rgba(0, 0, 0, .18);
+  }
+}
+@media (min-width: 40.01rem) {
+  dialog[open] { opacity: 1; scale: 1; }
+  dialog:not([open]) { opacity: 0; scale: .96; }
+  @starting-style { dialog[open] { opacity: 0; scale: .96; } }
+}
+/* Fenster darunter tritt zurück, solange ein weiteres darüber liegt */
+dialog.zurueck { scale: .94; filter: brightness(.9); translate: 0 -.6rem; }
+
+/* ---------- Meldungen gleiten von unten herein ---------- */
+.meldung {
+  transition: opacity .25s, translate .4s var(--sheet-kurve), display .4s allow-discrete, overlay .4s allow-discrete;
+  translate: 0 0; opacity: 1;
+}
+.meldung[hidden] { display: none; opacity: 0; translate: 0 1rem; }
+@starting-style { .meldung:not([hidden]) { opacity: 0; translate: 0 1rem; } }
+
+/* ---------- Barrierefreiheit ---------- */
+@media (prefers-reduced-motion: reduce) {
+  dialog, .meldung, .dock-marke, .kopf-titel { transition-property: opacity, overlay, display !important; }
+  dialog:not([open]), dialog[open], dialog.zurueck { translate: none !important; scale: none !important; }
+  @starting-style { dialog[open] { translate: none; opacity: 0; } }
+  .termin:active, .projekt-karte:active, .aufgabe:active, .knopf:active, .leiste button:active { transform: none; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .leiste .dock { background: var(--weiss); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .kopf.eingeklappt, .kopf.ohne-grossen-titel { background: var(--sand); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+@media (prefers-contrast: more) {
+  .leiste .dock { background: var(--weiss); box-shadow: 0 0 0 2px var(--text); }
+  .termin, .projekt-karte { box-shadow: 0 0 0 1.5px var(--grau); }
+}
+
+/* ---------- Umschalter (Kommende/Vergangene, Meine/Alle …): Markierung gleitet ---------- */
+.umschalter { position: relative; }
+.umschalter button { position: relative; z-index: 1; background: none !important; transition: color .3s; }
+.umschalter button.aktiv { color: var(--weiss); }
+.umschalter-marke {
+  position: absolute; z-index: 0; top: 0; left: 0;
+  background: var(--tanne);
+  transition: transform .45s var(--sheet-kurve), width .45s var(--sheet-kurve), height .45s var(--sheet-kurve), opacity .2s;
+}
+
+/* ---------- Pillen nur, wo sie konzentrisch bleiben ----------
+   Knöpfe direkt auf dem Seitenhintergrund werden Pillen; Pillen in Pillen (Umschalter, Dock)
+   sind von selbst konzentrisch. Knöpfe in Karten, Bereichen und Fenstern behalten den
+   inneren Radius (Kartenradius minus Abstand), damit sie zum Rahmen passen. */
+.inhalt :is([data-aktion="neuer-termin"], [data-aktion="neue-aufgabe"], [data-aktion="neues-projekt"],
+  [data-aktion="neue-planung"], [data-aktion="projekt-termin"], [data-aktion="projekt-aufgabe"],
+  [data-aktion="projekt-starten"], #archiv-mehr, #abmelden) { border-radius: 999px; }
+.umschalter { border-radius: 999px; }
+.umschalter button, .umschalter-marke { border-radius: 999px; }
+.leiste .dock { border-radius: 999px; }
+.leiste button, .dock-marke { border-radius: 999px; }
+
+/* ---------- Symbole in Knöpfen ---------- */
+button .ico, .knopf .ico, a .ico, label .ico, .archiv-zugang-titel .ico, h2 .ico { opacity: 1; }
+.dialog-zu .ico { width: 1.2rem; height: 1.2rem; stroke-width: 2.2; vertical-align: middle; }
+.plus-knopf .ico, .dupl-knopf .ico { width: 1.35rem; height: 1.35rem; stroke-width: 2.2; vertical-align: middle; }
+.rz .ico, .rueck-zeichen .ico { stroke-width: 2.6; width: .95em; height: .95em; opacity: 1; }
+.punkt-pfeil .ico { width: 1.15rem; height: 1.15rem; vertical-align: middle; stroke-width: 2.2; }
+.ueberfaellig .ico { opacity: 1; }
+
+/* ---------- Abstände unter dem großen Titel ---------- */
+.seiten-kopf + .knopf.haupt.breit { margin-top: 0; margin-bottom: 1rem; }
+/* Pillen vertragen keinen Zeilenumbruch: Umschalter-Beschriftungen einzeilig */
+.umschalter button { flex: 1 1 auto; white-space: nowrap; padding: 0 .6rem; font-size: clamp(.8rem, 3.4vw, .95rem); }
+
+/* ---------- Fenster schließen: gleitet nach unten (Handy) bzw. blendet aus (Computer) ---------- */
+dialog.schliesst::backdrop { background-color: transparent; }
+@media (max-width: 40rem) {
+  dialog[open].schliesst { translate: 0 100%; }
+}
+@media (min-width: 40.01rem) {
+  dialog[open].schliesst { opacity: 0; scale: .96; }
+}
+dialog.schliesst { pointer-events: none; }
+
+/* =====================================================================
+   Arten unterscheiden: Form + eine feste Farbe je Art
+   Termin = Tannengrün (Datumsquadrat), Aufgabe = Grün (runder Abhakkreis),
+   Projekt = Blau (Ordner), Notiz = Papier (warmes Gelb).
+   Limette/Magenta bleiben Zustandsfarben (heute, Frist, kann nicht).
+   ===================================================================== */
+:root {
+  --art-termin: var(--tanne);
+  --art-aufgabe: var(--klee);
+  --art-projekt: #0b8fc6;
+  --art-projekt-text: #06627f;
+  --art-projekt-hell: #dcf0f9;
+  --art-termin-hell: #dceae2;
+  --notiz-papier: #fdf5d8;
+  --notiz-strich: #e3bd4c;
+  /* Karten weiß (klarer Kontrast zum Beige), die Kante wird über einen weichen Schatten gezogen */
+  --karte-grund: var(--weiss);
+  --art-termin-flaeche: #e2ede6;   /* helles Tannengrün als Grund der Terminkarten */
+}
+
+/* ---------- Weichere Karten ---------- */
+.karte, .termin, .aufgabe, .projekt-karte, .punkt, .archiv-zugang, .archiv-eintrag, .spalte h2 .anzahl,
+.termin.mit-balken::before { background: var(--karte-grund); }
+.termin:not(.mit-balken), .aufgabe, .projekt-karte, .karte {
+  box-shadow: 0 1px 2px rgba(70, 50, 20, .06), 0 0 0 .5px rgba(70, 50, 20, .06);
+}
+
+/* ---------- Termin: Tannengrün ---------- */
+.etikett.termin-etikett { background: var(--art-termin-hell); color: var(--art-termin); }
+/* Eigene Termine: äußerer Rahmen im Grün der externen Termine, Textfläche weiß.
+   Bei Karten mit Aufgaben ist der Rahmen zugleich der Fortschrittsbalken. */
+:root { --termin-rahmen: #d4e4cc; }
+.termin { background: var(--weiss); }
+.termin.mit-balken { background: var(--termin-rahmen); }
+.termin.mit-balken::before { background: var(--weiss); }
+.termin:not(.mit-balken) {
+  border: var(--balken-rand) solid var(--termin-rahmen);
+  padding: var(--abstand);
+}
+.karte-zeile > .termin:not(.mit-balken) + .dupl-knopf {
+  top: calc(var(--balken-rand) + var(--abstand)); right: calc(var(--balken-rand) + var(--abstand));
+}
+#dialog-termin .dialog-kopf h2::before { content: "Termin"; color: var(--art-termin); }
+
+/* ---------- Projekt: Blau ---------- */
+.etikett.projekt-etikett, .etikett:not(.termin-etikett):not(.fertig) { background: var(--art-projekt-hell); color: var(--art-projekt-text); }
+.projekt-link { background: var(--art-projekt-hell); color: var(--art-projekt-text); }
+.projekt-karte strong .ico, #projekt-detail h2 .ico, .etikett.projekt-etikett .ico, .projekt-link .ico { color: var(--art-projekt); opacity: 1; }
+.projekt-karte strong .ico { width: 1.15em; height: 1.15em; vertical-align: -.2em; margin-right: .1em; }
+#dialog-projekt .dialog-kopf h2::before { content: "Projekt"; color: var(--art-projekt-text); }
+.marke.planung { background: var(--sand); color: var(--grau); }   /* „in Planung“ ist ein Zustand, keine Art */
+
+/* ---------- Aufgabe: runder Abhakkreis in Grün ---------- */
+.punkt input[type=checkbox] {
+  -webkit-appearance: none; appearance: none;
+  width: 1.6rem; height: 1.6rem; border-radius: 50%;
+  border: 2px solid color-mix(in srgb, var(--art-aufgabe) 55%, var(--linie));
+  background: transparent; cursor: pointer; display: grid; place-content: center;
+  transition: background-color .2s, border-color .2s, transform .2s var(--sheet-kurve);
+}
+.punkt input[type=checkbox]:active { transform: scale(.88); }
+.punkt input[type=checkbox]:checked {
+  background: var(--art-aufgabe) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4L18 8' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 72% no-repeat;
+  border-color: var(--art-aufgabe);
+}
+.status-ring {
+  display: inline-block; flex: 0 0 auto;
+  width: 1.15rem; height: 1.15rem; margin-right: .45rem; vertical-align: -.18em;
+  border-radius: 50%; border: 2px solid var(--art-aufgabe); box-sizing: border-box;
+}
+.status-ring.ist-in_arbeit { background: conic-gradient(var(--art-aufgabe) 0 50%, transparent 0); }
+.status-ring.ist-erledigt {
+  background: var(--art-aufgabe) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4L18 8' fill='none' stroke='white' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 80% no-repeat;
+}
+#dialog-aufgabe .dialog-kopf h2::before { content: "Aufgabe"; color: var(--art-aufgabe); }
+
+/* ---------- Notiz: Papier ---------- */
+.notiz-eintrag {
+  background: var(--notiz-papier);
+  box-shadow: inset 3px 0 0 var(--notiz-strich);
+  border-radius: 4px var(--r-innen) var(--r-innen) 4px;
+}
+.notiz-meta { color: #8a7a4a; }
+
+/* ---------- Art über dem Fenstertitel ---------- */
+:is(#dialog-termin, #dialog-aufgabe, #dialog-projekt) .dialog-kopf h2::before {
+  display: block; font-size: .72rem; font-weight: 750; letter-spacing: .07em; text-transform: uppercase;
+  line-height: 1.2; margin-bottom: .1rem;
+}
+
+/* ---------- Aufgaben-Seite: Spalten ohne eigene Hinterlegung ---------- */
+.spalte { background: transparent; padding: .3rem 0 .6rem; }
+.spalte h2 { padding: 0 .2rem; }
+
+/* ---------- Umschalter wie bei iOS: heller Grund, weiße Markierung ----------
+   So unterscheiden sie sich klar von den tannengrünen Neu-Knöpfen */
+.umschalter { background: rgba(70, 50, 20, .08); box-shadow: none; }
+.umschalter-marke { background: var(--weiss); box-shadow: 0 1px 3px rgba(0, 0, 0, .12), 0 0 0 .5px rgba(0, 0, 0, .04); }
+.umschalter button { color: var(--grau); }
+.umschalter button.aktiv { color: var(--text); }
+
+/* ---------- Einheitliche Abstände: Titel → Neu-Knopf → Umschalter → Überschrift ---------- */
+.seiten-kopf + .knopf.breit,
+.seiten-kopf + #projekte-uebersicht > .knopf.breit:first-child { margin-top: 0; margin-bottom: 1rem; }
+.seite .umschalter { margin-bottom: 1rem; }
+#projekte-uebersicht > .knopf.breit + .monat,
+.umschalter + #termin-liste > .monat:first-child { margin-top: 0; }
+
+/* ---------- Fortschrittsbalken der Projekte: Grund so dunkel wie der Seitenhintergrund ---------- */
+.projekt-karte > .fortschritt-text, .projekt-karte.ist-planung > .fortschritt-text,
+#projekt-detail .fortschritt-text { background: var(--sand); }
+
+/* ---------- Computer: Platz nutzen ---------- */
+@media (min-width: 52rem) {
+  .inhalt { max-width: 76rem; padding-left: 1.5rem; padding-right: 1.5rem; }
+  /* Neu-Knopf und Umschalter nicht über die volle Breite */
+  .seiten-kopf + .knopf.breit, .seiten-kopf + #projekte-uebersicht > .knopf.breit:first-child {
+    width: auto; display: inline-flex; align-items: center; gap: .4rem; padding: 0 1.4rem; margin-right: .8rem;
+  }
+  .seite .umschalter { display: inline-flex; vertical-align: top; min-width: 22rem; }
+  /* Karten nebeneinander; Monats- und Bereichsüberschriften über die ganze Breite */
+  #projekte-liste, #planung-liste {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(21rem, 1fr));
+    gap: 0 1rem; align-items: start;
+  }
+  #projekte-liste > .leer, #planung-liste > .leer { grid-column: 1 / -1; }
+  /* „Mehr“ bleibt untereinander, in lesbarer Breite */
+  #seite-mehr > :not(.seiten-kopf) { max-width: 46rem; }
+}
+
+/* ---------- Computer: Termine bleiben eine chronologische Liste in lesbarer Breite ---------- */
+@media (min-width: 52rem) {
+  #termin-liste, #projekt-detail .detail-liste, #projekt-detail .projekt-detail-abschnitt { max-width: 46rem; }
+}
+
+/* ---------- Termin-Fenster: Projekt als Pille ---------- */
+.projekt-link { border-radius: 999px; }
+
+/* ---------- Zurück: deutlich als Knopf, zusätzlich oben in der Kopfzeile ---------- */
+/* Zurück steht jetzt oben links in der Kopfzeile; der Knopf im Inhalt entfällt */
+#projekt-detail > [data-aktion="projekte-zurueck"], #projekt-archiv > [data-aktion="projekte-zurueck"], #archiv-zurueck { display: none !important; }
+.kopf-titel { max-width: calc(100% - 13rem); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kopf.mit-zurueck:not(.titel-zeigen) .kopf-titel { opacity: 0; }
+.knopf.leise[data-aktion="projekte-zurueck"], .knopf.leise#archiv-zurueck {
+  text-decoration: none; width: auto; min-height: 2.4rem; padding: .3rem .95rem .3rem .55rem;
+  margin: 0 0 1rem; border-radius: 999px;
+  background: rgba(70, 50, 20, .08) !important; color: var(--tanne); font-weight: 650;
+}
+#seite-projekte:has(#projekt-detail:not([hidden])) .seiten-kopf,
+#seite-projekte:has(#projekt-archiv:not([hidden])) .seiten-kopf { display: none; }
+.kopf-zurueck {
+  position: absolute; left: .5rem; bottom: .35rem;
+  display: none; align-items: center; gap: .15rem;
+  min-height: 2.2rem; padding: 0 .7rem 0 .3rem; border: none; border-radius: 999px;
+  background: none; color: var(--tanne); font: inherit; font-weight: 600; cursor: pointer;
+}
+.kopf-zurueck .ico { width: 1.25rem; height: 1.25rem; stroke-width: 2.4; opacity: 1; }
+.kopf.mit-zurueck .kopf-zurueck { display: inline-flex; }
+.kopf { position: sticky; }
+
+/* ---------- Projektansicht: gleiche Abstände und Überschriften wie auf den Hauptseiten ---------- */
+.projekt-kopf { margin-bottom: 0; }
+.projekt-detail-abschnitt { margin-top: 1.6rem; }
+.projekt-detail-abschnitt > h2, .projekt-detail-abschnitt .bereich-kopf h2 {
+  font-size: 1rem; text-transform: uppercase; letter-spacing: .05em; color: var(--tanne); margin: 0 0 .5rem;
+}
+.projekt-detail-abschnitt > .knopf.breit { margin-top: 0; margin-bottom: 1rem; }
+.projekt-detail-abschnitt > .klein { margin: 0 0 .8rem; }
+.detail-liste { margin: 0; }
+@media (min-width: 52rem) {
+  .projekt-detail-abschnitt > .knopf.breit { width: auto; display: inline-flex; align-items: center; gap: .4rem; padding: 0 1.4rem; }
+}
+
+/* =====================================================================
+   Zeitlicher Zustand: heute (stattfindend oder fällig) = Limette, überfällig = Magenta
+   ===================================================================== */
+:root { --heute-grund: var(--limette-kraeftig); --ueberfaellig-grund: var(--rot); --ueberfaellig-text: var(--weiss); }
+
+/* Fristen sind Aufgaben: nur heute Limette, überfällig Magenta, sonst neutral */
+.termin-extern.termin-frist { background: var(--weiss); color: var(--text); box-shadow: 0 1px 2px rgba(70,50,20,.06), 0 0 0 .5px rgba(70,50,20,.06); }
+.termin-extern.termin-frist .te-datum { background: var(--sand); }
+.termin-extern.termin-frist .te-wer, .termin-extern.termin-frist .te-datum .wt { color: var(--grau); }
+
+.termin-extern.ist-heute, .termin-extern.termin-frist.ist-heute { background: var(--heute-grund); color: var(--tanne); }
+.termin-extern.ist-heute .te-datum { background: rgba(255,255,255,.65); }
+.termin-extern.termin-frist.ist-ueberfaellig { background: var(--ueberfaellig-grund); color: var(--ueberfaellig-text); }
+.termin-extern.termin-frist.ist-ueberfaellig .te-datum { background: var(--weiss); }
+.termin-extern.termin-frist.ist-ueberfaellig .te-datum .wt, .termin-extern.termin-frist.ist-ueberfaellig .te-datum .tg { color: var(--rot); }
+.termin-extern.termin-frist.ist-ueberfaellig .te-wer { color: var(--ueberfaellig-text); }
+
+/* Eigene Termine: Textfläche bleibt weiß, der Rahmen zeigt den Zustand */
+.termin.ist-heute.mit-balken { background: var(--heute-grund); }
+.termin.ist-heute.mit-balken > .fortschritt-text > .fuellung { background: var(--grashalm) !important; }
+.termin.ist-heute:not(.mit-balken) { border-color: var(--heute-grund); }
+.termin.ist-ueberfaellig.mit-balken { background: var(--ueberfaellig-grund); }
+.termin.ist-ueberfaellig.mit-balken > .fortschritt-text > .fuellung { background: #a3005a !important; }
+.termin.ist-ueberfaellig.mit-balken > .fortschritt-text > .label { color: var(--weiss); }
+.termin.ist-heute.mit-balken::before, .termin.ist-ueberfaellig.mit-balken::before { background: var(--weiss); }
+
+/* Aufgaben (Aufgaben-Seite und im Termin) */
+.aufgabe.ist-heute, .punkt.ist-heute { background: var(--heute-grund); }
+.aufgabe.ist-ueberfaellig, .punkt.ist-ueberfaellig { background: var(--ueberfaellig-grund); }
+.aufgabe.ist-ueberfaellig .meta .ueberfaellig, .punkt.ist-ueberfaellig .punkt-meta .ueberfaellig { color: var(--weiss); font-weight: 700; }
+.aufgabe.ist-ueberfaellig, .punkt.ist-ueberfaellig { color: var(--weiss); }
+.aufgabe.ist-ueberfaellig .meta, .punkt.ist-ueberfaellig .punkt-meta, .aufgabe.ist-ueberfaellig .titel-knopf { color: var(--weiss); }
+.aufgabe.ist-ueberfaellig .status-ring, .punkt.ist-ueberfaellig input[type=checkbox] { border-color: var(--weiss); }
+.aufgabe.ist-ueberfaellig .meta .ico, .punkt.ist-ueberfaellig .punkt-meta .ico { color: var(--weiss); }
+.aufgabe.ist-ueberfaellig .etikett { background: rgba(255,255,255,.9); }
+.aufgabe.ist-ueberfaellig .dupl-knopf { background: rgba(255,255,255,.9); }
+
+/* Kennzeichen auf hinterlegtem Grund weiß statt Limette */
+.ist-heute .bald, .ist-heute .marke { background: var(--weiss); }
+
+
+
+/* ---------- Projektkacheln: alle gleich groß ----------
+   Feste Höhe für jede Kachel (Handy und Computer), Inhalt oben, Balken unten.
+   Beschreibung und Angaben je höchstens zwei Zeilen. */
+.projekt-karte {
+  display: flex; flex-direction: column; justify-content: flex-start; align-items: stretch;
+  height: 13.6rem; overflow: hidden; margin-bottom: .7rem;
+}
+.projekt-karte .plus-platz { display: none !important; }
+/* Titelzeile so hoch wie der ＋-Knopf, damit die Beschreibung erst darunter beginnt */
+.projekt-karte > strong { padding-right: 3rem; flex: 0 0 auto; min-height: 2.45rem;
+  display: flex; align-items: center; gap: .35rem; overflow: hidden; white-space: nowrap; }
+.projekt-karte > strong .ico { flex: 0 0 auto; margin: 0; }
+.projekt-karte .beschreibung { margin-top: .2rem; }
+.projekt-karte .beschreibung, .projekt-karte .meta {
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; flex: 0 0 auto;
+}
+.projekt-karte > .fortschritt-text { margin-top: auto !important; flex: 0 0 auto; }
+@media (min-width: 52rem) {
+  #projekte-liste, #planung-liste { gap: 1rem; }
+  #projekte-liste > .karte-zeile, #planung-liste > .karte-zeile { margin: 0; }
+  #projekte-liste .projekt-karte, #planung-liste .projekt-karte { margin: 0; }
+}
+
+@media (min-width: 52rem) {
+  .projekt-abschnitt > [data-aktion="neue-planung"] { width: auto; display: inline-flex; align-items: center; gap: .4rem; padding: 0 1.4rem; margin-top: 1rem; }
+}
+
+/* Überfällige Aufgaben: kein Grün auf Magenta – Knöpfe und Etiketten weiß/magenta */
+.aufgabe.ist-ueberfaellig .knopf { background: transparent; color: var(--weiss); border-color: rgba(255,255,255,.85); }
+.aufgabe.ist-ueberfaellig .knopf.haupt { background: var(--weiss); color: var(--rot); border-color: var(--weiss); }
+.aufgabe.ist-ueberfaellig .knopf .ico { color: currentColor; }
+.aufgabe.ist-ueberfaellig .etikett, .aufgabe.ist-ueberfaellig .etikett .ico { color: #a3005a; }
+.aufgabe.ist-ueberfaellig .etikett { background: var(--weiss); }
+.aufgabe.ist-ueberfaellig .dupl-knopf { color: var(--rot); border-color: var(--weiss); background: var(--weiss); }
+.punkt.ist-ueberfaellig input[type=checkbox]:checked { background-color: var(--weiss); }
+
+/* Status-Kreis auf Magenta weiß, auf Limette tannengrün (kein Hellgrün auf den Zustandsfarben) */
+.aufgabe.ist-ueberfaellig .status-ring { border-color: var(--weiss); }
+.aufgabe.ist-ueberfaellig .status-ring.ist-in_arbeit { background: conic-gradient(var(--weiss) 0 50%, transparent 0); }
+.aufgabe.ist-heute .status-ring { border-color: var(--tanne); }
+.aufgabe.ist-heute .status-ring.ist-in_arbeit { background: conic-gradient(var(--tanne) 0 50%, transparent 0); }
+.punkt.ist-heute input[type=checkbox] { border-color: var(--tanne); }
+
+/* Gleiche Optik auf Limette: weißer Hauptknopf, umrandeter Nebenknopf, weiße Etiketten */
+.aufgabe.ist-heute .knopf { background: transparent; color: var(--tanne); border-color: var(--tanne); }
+.aufgabe.ist-heute .knopf.haupt { background: var(--weiss); color: var(--tanne); border-color: var(--weiss); }
+.aufgabe.ist-heute .etikett { background: var(--weiss); }
+.aufgabe.ist-heute .dupl-knopf { background: var(--weiss); border-color: var(--weiss); }
+.aufgabe.ist-heute .bald, .punkt.ist-heute .bald, .termin.ist-heute .marke { background: var(--weiss); }
+
+/* „1 Notiz“ auf der Terminkarte: gelbe Pille in der Notiz-Farbe */
+.termin .notiz-zahl {
+  display: inline-flex; align-items: center; gap: .3rem; width: fit-content;
+  margin-top: .3rem; padding: .15rem .65rem .15rem .5rem; border-radius: 999px;
+  background: var(--notiz-papier); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--notiz-strich) 45%, transparent);
+  color: #6b5a22; font-size: .85rem; font-weight: 600;
+}
+.termin .notiz-zahl .ico { color: #b08a1c; opacity: 1; }
+/* Externe Termine heute: „Heute“-Pille rechts */
+.termin-extern .te-text { flex: 1 1 auto; min-width: 0; }
+.termin-extern .te-marke { flex: 0 0 auto; align-self: center; margin-left: .5rem; background: var(--weiss); color: var(--tanne); }
+
+/* Aufgaben: „Heute und überfällig“ ganz oben */
+#aufgaben-dringend:not(:empty) { margin-bottom: 1.4rem; }
+#aufgaben-dringend .monat { display: flex; justify-content: space-between; align-items: center; margin-top: 0; }
+#aufgaben-dringend .anzahl {
+  font-size: .85rem; letter-spacing: 0; color: var(--text); background: var(--weiss);
+  border-radius: 999px; padding: .05rem .55rem; text-transform: none;
+}
+@media (min-width: 52rem) {
+  .dringend-liste { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; align-items: start; }
+  .dringend-liste > .aufgabe { margin: 0; }
+}
+@media (min-width: 52rem) { .filter-zeile { justify-content: flex-start; } .filter-zeile .filter-auswahl { flex: 0 1 22rem; } }
+
+/* ---------- Filterzeile (Projektauswahl + Sortieren) im iOS-Stil ----------
+   Beide als gleich hohe, weiße Pillen ohne harte Ränder; eigener Pfeil statt Browser-Standard */
+.filter-zeile { align-items: center; gap: .6rem; }
+.filter-zeile .filter-auswahl {
+  -webkit-appearance: none; appearance: none;
+  height: 2.6rem; min-height: 2.6rem; padding: 0 2.4rem 0 1rem;
+  border: none; border-radius: 999px; background-color: var(--weiss);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M8 10l4 4 4-4' fill='none' stroke='%23005437' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right .8rem center; background-size: 1.1rem;
+  box-shadow: 0 1px 2px rgba(70, 50, 20, .08), 0 0 0 .5px rgba(70, 50, 20, .08);
+  font: inherit; font-size: .95rem; font-weight: 600; color: var(--text);
+}
+.filter-zeile .sortier-leiste .knopf {
+  height: 2.6rem; min-height: 2.6rem; padding: 0 1rem; border: none; border-radius: 999px;
+  background: var(--weiss); color: var(--tanne); font-size: .95rem;
+  box-shadow: 0 1px 2px rgba(70, 50, 20, .08), 0 0 0 .5px rgba(70, 50, 20, .08);
+}
+.filter-zeile .sortier-leiste .knopf.aktiv { background: var(--tanne); color: var(--weiss); }
+.filter-zeile { margin-bottom: 1rem; }
