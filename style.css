@@ -1442,12 +1442,64 @@ dialog.schliesst { pointer-events: none; }
   }
   .seite .umschalter { display: inline-flex; vertical-align: top; min-width: 22rem; }
   /* Karten nebeneinander; Monats- und Bereichsüberschriften über die ganze Breite */
-  #termin-liste, #projekte-liste, #planung-liste {
+  #projekte-liste, #planung-liste {
     display: grid; grid-template-columns: repeat(auto-fill, minmax(21rem, 1fr));
     gap: 0 1rem; align-items: start;
   }
-  #termin-liste > .monat { grid-column: 1 / -1; }
-  #termin-liste > .leer, #projekte-liste > .leer, #planung-liste > .leer { grid-column: 1 / -1; }
+  #projekte-liste > .leer, #planung-liste > .leer { grid-column: 1 / -1; }
   #seite-mehr:not([hidden]) { display: grid; grid-template-columns: repeat(auto-fill, minmax(24rem, 1fr)); gap: 0 1rem; align-items: start; }
   #seite-mehr > .seiten-kopf, #seite-mehr > .breit { grid-column: 1 / -1; }
+}
+
+/* ---------- Computer: Termine bleiben eine chronologische Liste, nutzen die Breite aber
+   mit nebeneinanderliegenden Angaben (Titel | Zeit und Ort | Zusagen und Projekt) ---------- */
+@media (min-width: 52rem) {
+  .termin .termin-text {
+    display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr) auto;
+    column-gap: 1.4rem; grid-auto-flow: row dense; align-items: start;
+  }
+  .termin .termin-text > strong, .termin .termin-text > .marke-zeile, .termin .termin-text > .notiz { grid-column: 1; }
+  .termin .termin-text > .zeit, .termin .termin-text > .ort { grid-column: 2; }
+  .termin .termin-text > .rueck, .termin .termin-text > .notiz-zahl, .termin .termin-text > .etiketten { grid-column: 3; }
+  .termin .termin-text > .etiketten { margin-top: 0; }
+  .karte-zeile .termin .plus-platz { grid-column: 4; grid-row: 1 / span 3; float: none; margin: 0; }
+  .termin .termin-text > .zeit { font-weight: 600; }
+}
+
+/* ---------- Termin-Fenster: Projekt als Pille ---------- */
+.projekt-link { border-radius: 999px; }
+
+/* ---------- Zurück: deutlich als Knopf, zusätzlich oben in der Kopfzeile ---------- */
+/* Zurück steht jetzt oben links in der Kopfzeile; der Knopf im Inhalt entfällt */
+#projekt-detail > [data-aktion="projekte-zurueck"], #projekt-archiv > [data-aktion="projekte-zurueck"], #archiv-zurueck { display: none !important; }
+.kopf-titel { max-width: calc(100% - 13rem); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kopf.mit-zurueck:not(.titel-zeigen) .kopf-titel { opacity: 0; }
+.knopf.leise[data-aktion="projekte-zurueck"], .knopf.leise#archiv-zurueck {
+  text-decoration: none; width: auto; min-height: 2.4rem; padding: .3rem .95rem .3rem .55rem;
+  margin: 0 0 1rem; border-radius: 999px;
+  background: rgba(70, 50, 20, .08) !important; color: var(--tanne); font-weight: 650;
+}
+#seite-projekte:has(#projekt-detail:not([hidden])) .seiten-kopf,
+#seite-projekte:has(#projekt-archiv:not([hidden])) .seiten-kopf { display: none; }
+.kopf-zurueck {
+  position: absolute; left: .5rem; bottom: .35rem;
+  display: none; align-items: center; gap: .15rem;
+  min-height: 2.2rem; padding: 0 .7rem 0 .3rem; border: none; border-radius: 999px;
+  background: none; color: var(--tanne); font: inherit; font-weight: 600; cursor: pointer;
+}
+.kopf-zurueck .ico { width: 1.25rem; height: 1.25rem; stroke-width: 2.4; opacity: 1; }
+.kopf.mit-zurueck .kopf-zurueck { display: inline-flex; }
+.kopf { position: sticky; }
+
+/* ---------- Projektansicht: gleiche Abstände und Überschriften wie auf den Hauptseiten ---------- */
+.projekt-kopf { margin-bottom: 0; }
+.projekt-detail-abschnitt { margin-top: 1.6rem; }
+.projekt-detail-abschnitt > h2, .projekt-detail-abschnitt .bereich-kopf h2 {
+  font-size: 1rem; text-transform: uppercase; letter-spacing: .05em; color: var(--tanne); margin: 0 0 .5rem;
+}
+.projekt-detail-abschnitt > .knopf.breit { margin-top: 0; margin-bottom: 1rem; }
+.projekt-detail-abschnitt > .klein { margin: 0 0 .8rem; }
+.detail-liste { margin: 0; }
+@media (min-width: 52rem) {
+  .projekt-detail-abschnitt > .knopf.breit { width: auto; display: inline-flex; align-items: center; gap: .4rem; padding: 0 1.4rem; }
 }
