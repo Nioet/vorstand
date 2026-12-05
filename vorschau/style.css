@@ -1597,3 +1597,16 @@ dialog.schliesst { pointer-events: none; }
 /* Externe Termine heute: „Heute“-Pille rechts */
 .termin-extern .te-text { flex: 1 1 auto; min-width: 0; }
 .termin-extern .te-marke { flex: 0 0 auto; align-self: center; margin-left: .5rem; background: var(--weiss); color: var(--tanne); }
+
+/* Aufgaben: „Heute und überfällig“ ganz oben */
+#aufgaben-dringend:not(:empty) { margin-bottom: 1.4rem; }
+#aufgaben-dringend .monat { display: flex; justify-content: space-between; align-items: center; margin-top: 0; }
+#aufgaben-dringend .anzahl {
+  font-size: .85rem; letter-spacing: 0; color: var(--text); background: var(--weiss);
+  border-radius: 999px; padding: .05rem .55rem; text-transform: none;
+}
+@media (min-width: 52rem) {
+  .dringend-liste { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; align-items: start; }
+  .dringend-liste > .aufgabe { margin: 0; }
+}
+@media (min-width: 52rem) { .filter-zeile { justify-content: flex-start; } .filter-zeile .filter-auswahl { flex: 0 1 22rem; } }
