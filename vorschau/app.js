@@ -2317,7 +2317,7 @@ function zeichneProjekte() {
     <section class="projekt-detail-abschnitt">
       <h2>Termine</h2>
       <button class="knopf haupt breit" data-aktion="projekt-termin">${ico("plus")} Termin für dieses Projekt</button>
-      <div style="margin-top:.8rem">
+      <div class="detail-liste">
         ${kommende.map((t) => terminKarte(t, { mitProjekt: false })).join("") || (inPlanung.length ? "" : `<p class="leer">Keine kommenden Termine.</p>`)}
       </div>
       ${inPlanung.length ? `<h3 class="planung-kopf">In Planung <span class="klein">– noch ohne Datum</span></h3>
@@ -2336,7 +2336,7 @@ function zeichneProjekte() {
       </div>
       ${hatUnterpunkte ? `<p class="klein">Hier stehen die Aufgaben des Projekts ohne Termin. Die Aufgaben der Termine findet ihr direkt bei den Terminen.</p>` : ""}
       <button class="knopf haupt breit" data-aktion="projekt-aufgabe">${ico("plus")} Aufgabe für dieses Projekt</button>
-      <div style="margin-top:.6rem">
+      <div class="detail-liste">
         ${offen.map((a) => aufgabeHtml(a, { mitProjekt: false, liste: "projekt-offen" })).join("") || `<p class="leer">Keine offenen Aufgaben.</p>`}
       </div>
       ${fertig.length ? `<details class="einklappen"><summary>Erledigt (${fertig.length})</summary>

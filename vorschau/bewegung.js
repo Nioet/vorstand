@@ -181,8 +181,55 @@ const titelSetzen = () => {
   kopf.classList.toggle("ohne-grossen-titel", !offen);
   const t = offen && $(`#seite-${offen} .seiten-titel`);
   kopf.classList.toggle("eingeklappt", !!t && t.getBoundingClientRect().bottom < 56);
+  window.__zurueckSetzen?.();
 };
 for (const s of $$(".seite")) new MutationObserver(titelSetzen).observe(s, { attributes: true, attributeFilter: ["hidden"] });
 titelSetzen();
 // Tippen auf die Kopfzeile scrollt nach oben (wie die Statusleiste bei iOS)
-kopf?.addEventListener("click", () => window.scrollTo({ top: 0, behavior: wenigBewegung() ? "auto" : "smooth" }));
+kopf?.addEventListener("click", (e) => {
+  if (e.target.closest(".kopf-zurueck")) return;
+  window.scrollTo({ top: 0, behavior: wenigBewegung() ? "auto" : "smooth" });
+});
+
+// ---------- Zurück oben links in der Kopfzeile (wie bei iOS) ----------
+// Zeigt sich, sobald eine Unterseite offen ist (Projekt, Projekt-Archiv, Text-Archiv)
+const zurueck = document.createElement("button");
+zurueck.type = "button";
+zurueck.className = "kopf-zurueck";
+kopf?.prepend(zurueck);
+const zurueckZiel = () =>
+  $("#seite-projekte:not([hidden]) #projekt-detail:not([hidden]) [data-aktion='projekte-zurueck']") ||
+  $("#seite-projekte:not([hidden]) #projekt-archiv:not([hidden]) [data-aktion='projekte-zurueck']") ||
+  $("#seite-archiv:not([hidden]) #archiv-zurueck");
+function zurueckSetzen() {
+  const ziel = zurueckZiel();
+  kopf.classList.toggle("mit-zurueck", !!ziel);
+  // Wie bei iOS: links steht, wohin es zurückgeht – kurz gehalten
+  if (ziel) zurueck.innerHTML = ziel.innerHTML.replace("Alle Projekte", "Projekte");
+  const detailTitel = $("#seite-projekte:not([hidden]) #projekt-detail:not([hidden]) .projekt-kopf h2");
+  if (detailTitel) kopfTitel.textContent = detailTitel.textContent.trim();
+  else if ($("#seite-projekte:not([hidden]) #projekt-archiv:not([hidden])")) kopfTitel.textContent = "Projekt-Archiv";
+  else {
+    const offen = Object.keys(NAMEN).find((id) => !$("#seite-" + id)?.hidden);
+    kopfTitel.textContent = offen ? NAMEN[offen] : "Archiv";
+  }
+  unterseiteScroll();
+}
+window.__zurueckSetzen = zurueckSetzen;
+// Auf Unterseiten: Kopfzeile wird beim Scrollen durchscheinend, der Titel erscheint erst,
+// wenn der große Titel im Inhalt aus dem Bild ist
+function unterseiteScroll() {
+  if (!kopf.classList.contains("mit-zurueck")) { kopf.classList.remove("titel-zeigen"); return; }
+  kopf.classList.toggle("eingeklappt", window.scrollY > 8);
+  kopf.classList.toggle("titel-zeigen", window.scrollY > 110);
+}
+window.addEventListener("scroll", unterseiteScroll, { passive: true });
+zurueck.addEventListener("click", () => zurueckZiel()?.click());
+new MutationObserver(() => requestAnimationFrame(zurueckSetzen))
+  .observe($(".inhalt"), { subtree: true, childList: true, attributes: true, attributeFilter: ["hidden"] });
+
+// Erneutes Tippen auf den aktiven Bereich im Dock führt zurück zur Übersicht (wie bei iOS)
+dock?.addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (b?.classList.contains("aktiv")) zurueckZiel()?.click();
+}, true);
