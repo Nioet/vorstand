@@ -1451,19 +1451,9 @@ dialog.schliesst { pointer-events: none; }
   #seite-mehr > .seiten-kopf, #seite-mehr > .breit { grid-column: 1 / -1; }
 }
 
-/* ---------- Computer: Termine bleiben eine chronologische Liste, nutzen die Breite aber
-   mit nebeneinanderliegenden Angaben (Titel | Zeit und Ort | Zusagen und Projekt) ---------- */
+/* ---------- Computer: Termine bleiben eine chronologische Liste in lesbarer Breite ---------- */
 @media (min-width: 52rem) {
-  .termin .termin-text {
-    display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr) auto;
-    column-gap: 1.4rem; grid-auto-flow: row dense; align-items: start;
-  }
-  .termin .termin-text > strong, .termin .termin-text > .marke-zeile, .termin .termin-text > .notiz { grid-column: 1; }
-  .termin .termin-text > .zeit, .termin .termin-text > .ort { grid-column: 2; }
-  .termin .termin-text > .rueck, .termin .termin-text > .notiz-zahl, .termin .termin-text > .etiketten { grid-column: 3; }
-  .termin .termin-text > .etiketten { margin-top: 0; }
-  .karte-zeile .termin .plus-platz { grid-column: 4; grid-row: 1 / span 3; float: none; margin: 0; }
-  .termin .termin-text > .zeit { font-weight: 600; }
+  #termin-liste, #projekt-detail .detail-liste, #projekt-detail .projekt-detail-abschnitt { max-width: 46rem; }
 }
 
 /* ---------- Termin-Fenster: Projekt als Pille ---------- */
