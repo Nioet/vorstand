@@ -1562,3 +1562,12 @@ dialog.schliesst { pointer-events: none; }
 @media (min-width: 52rem) {
   .projekt-abschnitt > [data-aktion="neue-planung"] { width: auto; display: inline-flex; align-items: center; gap: .4rem; padding: 0 1.4rem; margin-top: 1rem; }
 }
+
+/* Überfällige Aufgaben: kein Grün auf Magenta – Knöpfe und Etiketten weiß/magenta */
+.aufgabe.ist-ueberfaellig .knopf { background: transparent; color: var(--weiss); border-color: rgba(255,255,255,.85); }
+.aufgabe.ist-ueberfaellig .knopf.haupt { background: var(--weiss); color: var(--rot); border-color: var(--weiss); }
+.aufgabe.ist-ueberfaellig .knopf .ico { color: currentColor; }
+.aufgabe.ist-ueberfaellig .etikett, .aufgabe.ist-ueberfaellig .etikett .ico { color: #a3005a; }
+.aufgabe.ist-ueberfaellig .etikett { background: var(--weiss); }
+.aufgabe.ist-ueberfaellig .dupl-knopf { color: var(--rot); border-color: var(--weiss); background: var(--weiss); }
+.punkt.ist-ueberfaellig input[type=checkbox]:checked { background-color: var(--weiss); }
