@@ -1637,3 +1637,17 @@ dialog.schliesst { pointer-events: none; }
 .aufgabe .meta .bald.morgen, .punkt-meta .bald.morgen { background: var(--sand); color: var(--text); }
 .aufgabe.ist-heute .meta .bald.morgen, .punkt.ist-heute .punkt-meta .bald.morgen { background: var(--weiss); }
 @media (min-width: 52rem) { .board.zwei-spalten { grid-template-columns: repeat(2, 1fr); } }
+/* Ort auf Terminkarten einzeilig (etwas kleiner, notfalls mit …) */
+.termin .termin-text > .ort { font-size: .92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 40rem) {
+  /* etwas mehr Breite für Terminkarten, damit Orte wie „Clara-Schumann-Haus - Saal 4“ in eine Zeile passen */
+  .inhalt { padding-left: .8rem; padding-right: .8rem; }
+  .termin { gap: .75rem; }
+  .termin.mit-balken { padding: calc(var(--balken-rand) + 12px); padding-bottom: calc(var(--balken-unten) + 12px); }
+  .termin:not(.mit-balken) { padding: 12px; }
+  .karte-zeile > .termin.mit-balken + .dupl-knopf, .karte-zeile > .termin:not(.mit-balken) + .dupl-knopf {
+    top: calc(var(--balken-rand) + 12px); right: calc(var(--balken-rand) + 12px);
+  }
+  .termin .termin-text > .ort { font-size: .86rem; letter-spacing: -.005em; }
+  .termin { column-gap: .7rem; }
+}

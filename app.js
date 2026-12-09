@@ -1942,9 +1942,11 @@ function zeichneAufgaben() {
   let html = "";
   // „Ohne Zuständige“: keine Spalte „In Arbeit“ – wer „Mach ich“ tippt, übernimmt die Aufgabe ja
   const spalten = S.filter === "niemand" ? SPALTEN.filter((sp) => sp.status !== "in_arbeit") : SPALTEN;
-  $("#aufgaben-board").classList.toggle("zwei-spalten", spalten.length === 2);
+  $("#aufgaben-board").classList.toggle("zwei-spalten",
+    spalten.length === 2 || !liste.some((a) => a.status === "in_arbeit"));
   for (const sp of spalten) {
     let teil = liste.filter((a) => a.status === sp.status);
+    if (sp.status === "in_arbeit" && !teil.length) continue;   // leere Spalte „In Arbeit“ ausblenden
     teil = sp.status === "erledigt"
       ? teil.sort((x, y) => ((x.erledigt_am || "") < (y.erledigt_am || "") ? 1 : -1))
       : teil.sort(nachPosition);
