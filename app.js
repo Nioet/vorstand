@@ -78,6 +78,7 @@ const SYMBOLE = {
   ordner: '<path d="M3.5 7.5A2 2 0 0 1 5.5 5.5h3.8l2 2h7.2a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>',
   kalender: '<rect x="3.5" y="5" width="17" height="15.5" rx="3.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
   person: '<circle cx="12" cy="8.5" r="3.6"/><path d="M5 20c.8-3.9 3.6-6 7-6s6.2 2.1 7 6"/>',
+  kopie: '<rect x="8.5" y="8.5" width="12" height="12" rx="2.8"/><path d="M15.5 8.5V6a2.5 2.5 0 0 0-2.5-2.5H6A2.5 2.5 0 0 0 3.5 6v7A2.5 2.5 0 0 0 6 15.5h2.5"/>',
   haken: '<rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M8 12.3l2.7 2.7L16.2 9.3"/>',
 };
 const ico = (name) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${SYMBOLE[name]}</svg>`;
@@ -1086,7 +1087,7 @@ function zeichneSchichtenAnsicht(t) {
   if (!zeigen) return;
   const liste = schichtenVon(t.id);
   if (!liste.length) {
-    $("#t-schichten-ansicht").innerHTML = `<li class="klein">Noch keine Schichten angelegt. Über „Termin bearbeiten“ hinzufügen.</li>`;
+    $("#t-schichten-ansicht").innerHTML = `<li class="klein">Noch keine Schichten angelegt. Über „Bearbeiten“ hinzufügen.</li>`;
     return;
   }
   // Gerade getippte Namen („Ohne App“) beim Neuzeichnen behalten
@@ -1337,7 +1338,6 @@ function terminKarte(t, { mitMarke = true, mitProjekt = true } = {}) {
   }
   return `<div class="karte-zeile"><button class="termin${punkte.length ? " mit-balken" : ""}${rahmen}${zustand}" data-termin="${t.id}" data-balken="t-${t.id}">${datumBlock(t.datum)}
     <span class="termin-text">
-      <span class="plus-platz" aria-hidden="true"></span>
       <strong>${esc(t.titel)}</strong>${mitMarke && relMarke(t.datum) ? `<span class="zeile-block marke-zeile">${relMarke(t.datum)}</span>` : ""}
       <span class="zeit zeile-block">${esc(zeitText(t))}</span>
       ${t.ort ? `<span class="ort zeile-block">${ico("ort")} ${esc(t.ort)}</span>` : ""}
@@ -1345,8 +1345,7 @@ function terminKarte(t, { mitMarke = true, mitProjekt = true } = {}) {
       ${t.beschreibung ? `<span class="notiz zeile-block">${esc(t.beschreibung.length > 140 ? t.beschreibung.slice(0, 140) + " …" : t.beschreibung)}</span>` : ""}
       ${notizenVon(t.id).length ? `<span class="notiz-zahl zeile-block">${ico("notiz")} ${notizenVon(t.id).length === 1 ? "1 Notiz" : `${notizenVon(t.id).length} Notizen`}</span>` : ""}
       ${etiketten ? `<span class="etiketten">${etiketten}</span>` : ""}
-    </span>${punkte.length ? fortschritt(fertig, punkte.length) : ""}</button>
-    <button class="dupl-knopf" data-dupl-termin="${t.id}" aria-label="Termin „${esc(t.titel)}“ duplizieren" title="Duplizieren">${ico("plus")}</button></div>`;
+    </span>${punkte.length ? fortschritt(fertig, punkte.length) : ""}</button></div>`;
 }
 
 // Frist relativ zum Termin (solange der Termin noch kein Datum hat)
@@ -1420,7 +1419,6 @@ function aufgabeHtml(a, { mitProjekt = true, liste = null } = {}) {
         <button class="titel-knopf" data-tun="bearbeiten"><span class="status-ring ist-${a.status}" aria-hidden="true"></span>${esc(a.titel)}</button>
         ${wer || frist ? `<div class="meta">${bloecke([wer ? `${ico("person")} ${esc(istMeine ? `${wer} (ich)` : wer)}` : "", frist])}</div>` : ""}
       </div>
-      ${sortierbar ? "" : `<button class="dupl-knopf" data-tun="duplizieren" aria-label="„${esc(a.titel)}“ duplizieren" title="Duplizieren">${ico("plus")}</button>`}
     </div>
     ${etiketten ? `<div class="etiketten">${etiketten}</div>` : ""}
     <div class="knoepfe">${knoepfe}</div>
@@ -1637,12 +1635,18 @@ function setzeTerminModus(modus) {
   $("#t-notizen").hidden = aufgaben.hidden;
   zeichneNotizen();
   $("#t-bearbeiten").hidden = !ansicht;
+  $("#t-duplizieren").hidden = !ansicht;
   $("#t-knoepfe").hidden = ansicht;
   $("#t-loeschen").hidden = ansicht || !t || importiert;
   zeichneRueckmeldung(t);
   externUmschalten();
 }
 
+$("#t-duplizieren").addEventListener("click", () => {
+  const t = bearbeiteterTermin;
+  dT.close("abbrechen");
+  oeffneTerminDuplizieren(t);
+});
 $("#t-bearbeiten").addEventListener("click", () => {
   offeneEingabenSichern();
   setzeTerminModus("bearbeiten");
@@ -2445,6 +2449,7 @@ function oeffneAufgabe(a = null, vorgabe = {}) {
   projektAnzeigeAktualisieren();
   zeitFeldUmschalten();
   $("#a-loeschen").hidden = !a;
+  $("#a-duplizieren").hidden = !a;
   dA.returnValue = "";
   standMerken(dA);
   dA.showModal();
@@ -2474,6 +2479,12 @@ speichernMit(dA, async () => {
   meldung(a ? "Gespeichert." : "Aufgabe angelegt.");
 });
 
+$("#a-duplizieren").addEventListener("click", () => {
+  const a = bearbeiteteAufgabe;
+  if (!a || !darfSchliessen(dA)) return;
+  dA.close("abbrechen");
+  dupliziereAufgabe(a);
+});
 $("#a-loeschen").addEventListener("click", async () => {
   const a = bearbeiteteAufgabe;
   if (!a) return;
@@ -2552,13 +2563,11 @@ function zeichneProjekte() {
       ]);
       const klasse = x.abgeschlossen ? " ist-abgeschlossen" : x.in_planung ? " ist-planung" : "";
       return `<div class="karte-zeile"><button class="projekt-karte${klasse}" data-projekt="${x.id}" data-balken="p-${x.id}">
-        <span class="plus-platz" aria-hidden="true"></span>
         <strong>${ico("ordner")} ${esc(x.name)}</strong>
         ${x.beschreibung ? `<span class="beschreibung">${esc(x.beschreibung.length > 120 ? x.beschreibung.slice(0, 120) + " …" : x.beschreibung)}</span>` : ""}
         ${meta ? `<span class="meta">${meta}</span>` : ""}
         ${z.aktuellOffen ? fortschritt(z.aktuellErledigt, z.aktuell.length, z.aktuell.length === 1 ? "Aufgabe erledigt" : "Aufgaben erledigt") : ""}
-      </button>
-      <button class="dupl-knopf" data-dupl-projekt="${x.id}" aria-label="Projekt „${esc(x.name)}“ duplizieren" title="Duplizieren">${ico("plus")}</button></div>`;
+      </button></div>`;
     };
     // Projekte mit kommenden Terminen zuerst, nach dem nächsten Termin; danach die übrigen nach Name
     const sortiert = (liste) => {
@@ -2590,7 +2599,7 @@ function zeichneProjekte() {
       archiv.innerHTML = `
         <button class="knopf leise" data-aktion="projekte-zurueck">${ico("zurueck")} Alle Projekte</button>
         <h2 class="archiv-kopf">${ico("archiv")} Projekt-Archiv</h2>
-        <p class="klein">Abgeschlossene Projekte mit allen Terminen und Aufgaben. Zum Nachschauen oder als Vorlage: mit dem Plus duplizieren.</p>
+        <p class="klein">Abgeschlossene Projekte mit allen Terminen und Aufgaben. Zum Nachschauen oder als Vorlage: Projekt öffnen und „Duplizieren“ tippen.</p>
         ${liste.map(([d, x]) => {
           const j = d.slice(0, 4);
           const kopf = j !== jahr ? `<h2 class="monat">${esc(j || "Ohne Datum")}</h2>` : "";
@@ -2628,8 +2637,7 @@ function zeichneProjekte() {
   detail.innerHTML = `
     <button class="knopf leise" data-aktion="projekte-zurueck">${p.abgeschlossen && S.projektArchiv ? `${ico("zurueck")} Projekt-Archiv` : `${ico("zurueck")} Alle Projekte`}</button>
     <div class="karte projekt-kopf karte-zeile" data-balken="kopf-${p.id}">
-      <button class="dupl-knopf" data-dupl-projekt="${p.id}" aria-label="Projekt duplizieren" title="Duplizieren">${ico("plus")}</button>
-      <h2 style="padding-right:3.2rem">${ico("ordner")} ${esc(p.name)}${p.abgeschlossen ? ' <span class="marke">abgeschlossen</span>' : p.in_planung ? ' <span class="marke planung">in Planung</span>' : ""}</h2>
+      <h2>${ico("ordner")} ${esc(p.name)}${p.abgeschlossen ? ' <span class="marke">abgeschlossen</span>' : p.in_planung ? ' <span class="marke planung">in Planung</span>' : ""}</h2>
       ${p.beschreibung ? `<p>${esc(p.beschreibung)}</p>` : ""}
       <p>${ico("person")} ${p.zustaendig ? `Zuständig: <strong>${esc(nameVon(p.zustaendig) || "?")}</strong>${p.zustaendig === S.userId ? " (ich)" : ""}` : "Noch niemand zuständig"}</p>
       ${z.aktuellOffen ? `<p>${fortschritt(z.aktuellErledigt, z.aktuell.length, z.aktuell.length === 1 ? "Aufgabe erledigt" : "Aufgaben erledigt")}</p>` : ""}
@@ -2639,6 +2647,7 @@ function zeichneProjekte() {
         ${p.abgeschlossen
           ? `<button class="knopf" data-aktion="projekt-aufnehmen">${ico("wieder")} Wieder aufnehmen</button>`
           : `<button class="knopf" data-aktion="projekt-abschliessen" title="Projekt abschließen und ins Projekt-Archiv verschieben">${ico("check")} Abschließen</button>`}
+        <button class="knopf" data-dupl-projekt="${p.id}">${ico("kopie")} Duplizieren</button>
       </div>
     </div>
 

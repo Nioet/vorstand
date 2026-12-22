@@ -1702,3 +1702,9 @@ html { overflow-x: clip; }
   .leiste button { font-size: min(.85rem, 3.93vw); }
   .umschalter button { font-size: min(.8rem, 4.4vw); }
 }
+
+/* ---------- Duplizieren steht im geöffneten Eintrag, Karten haben kein ＋ mehr ---------- */
+.projekt-karte > strong { padding-right: 0; }
+.projekt-kopf .knopf-reihe, .termin-ansicht-knoepfe { flex-wrap: wrap; }
+.projekt-kopf .knopf-reihe > .knopf, .termin-ansicht-knoepfe > .knopf { min-width: max-content; }
+.termin-ansicht-knoepfe > .knopf { margin-top: 0 !important; }
