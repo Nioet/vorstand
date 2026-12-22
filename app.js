@@ -22,6 +22,8 @@ const pad = (n) => String(n).padStart(2, "0");
 const isoTag = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const heute = () => isoTag(new Date());
 const alsDatum = (s) => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
+const endeVorBeginn = (start, ende) => !!(start && ende && ende.slice(0, 5) < start.slice(0, 5));
+const ENDE_VOR_BEGINN = "Das Ende liegt vor dem Beginn. Geht der Termin über Mitternacht, trag bei „Geht über mehrere Tage?“ den letzten Tag ein.";
 const tageBis = (s) => Math.round((alsDatum(s) - alsDatum(heute())) / 86400000);
 const uhr = (t) => (t ? t.slice(0, 5) : "");
 
@@ -76,20 +78,83 @@ const SYMBOLE = {
 };
 const ico = (name) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${SYMBOLE[name]}</svg>`;
 
-function meldung(text, fehler = false) {
-  const el = $("#meldung");
-  el.textContent = text;
-  el.classList.toggle("fehler-meldung", fehler);
-  el.hidden = false;
+// Meldungen liegen immer ganz oben: Sie wandern in das oberste offene Fenster (dort sind auch
+// ihre Knöpfe bedienbar) und stehen als „popover“ über allem anderen.
+const meldungEl = $("#meldung");
+if (meldungEl.showPopover) meldungEl.popover = "manual";
+function meldungPlatz(ruhig = false) {
+  const ziel = window.__oberstesFenster?.() || document.body;
+  if (meldungEl.hidden && meldungEl.parentElement === ziel) return;
+  if (ruhig) meldungEl.classList.add("ruhig");      // beim Umziehen nicht noch einmal hereingleiten
+  if (meldungEl.showPopover && meldungEl.matches(":popover-open")) meldungEl.hidePopover();
+  if (meldungEl.parentElement !== ziel) ziel.append(meldungEl);
+  if (meldungEl.showPopover && !meldungEl.hidden) meldungEl.showPopover();
+  if (ruhig) requestAnimationFrame(() => requestAnimationFrame(() => meldungEl.classList.remove("ruhig")));
+}
+window.__meldungPlatz = () => { if (!meldungEl.hidden) meldungPlatz(true); };
+
+function meldungWeg() {
   clearTimeout(meldungTimer);
-  meldungTimer = setTimeout(() => (el.hidden = true), fehler ? 6000 : 3000);
+  if (meldungEl.showPopover && meldungEl.matches(":popover-open")) meldungEl.hidePopover();
+  meldungEl.hidden = true;
+}
+// aktion: { text: "Rückgängig", tun: () => … }
+function meldung(text, fehler = false, aktion = null) {
+  meldungEl.hidden = false;
+  meldungPlatz();
+  meldungEl.textContent = text;
+  meldungEl.classList.toggle("fehler-meldung", fehler);
+  if (aktion) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = aktion.text;
+    b.addEventListener("click", () => { meldungWeg(); aktion.tun(); });
+    meldungEl.append(b);
+  }
+  clearTimeout(meldungTimer);
+  meldungTimer = setTimeout(meldungWeg, aktion ? 8000 : fehler ? 6000 : 3000);
 }
 
-// Dialog nach einem Fehler mit den eingegebenen Werten erneut zeigen
-function wiederOeffnen(dialog) {
-  dialog.returnValue = "";
-  dialog.showModal();
+// ---------- Speichern bei offenem Fenster ----------
+// Das Fenster bleibt stehen, bis alles gespeichert ist. Bei einem Fehler sind alle Eingaben noch da.
+function speichernMit(dialog, speichern) {
+  dialog._speichern = async (knopf) => {
+    if (dialog._laeuft) return;
+    dialog._laeuft = Date.now();
+    dialog.classList.add("speichert");
+    document.activeElement?.blur?.();
+    const beschriftung = knopf?.innerHTML;
+    const timer = setTimeout(() => { if (knopf) knopf.textContent = "Speichert …"; }, 250);
+    try {
+      await speichern();
+    } catch (err) {
+      console.error(err);
+      meldung("Speichern hat nicht geklappt. Bitte noch einmal versuchen.", true);
+    } finally {
+      clearTimeout(timer);
+      if (knopf) knopf.innerHTML = beschriftung;
+      dialog._laeuft = 0;
+      dialog.classList.remove("speichert");
+    }
+  };
 }
+
+// ---------- Ungespeicherte Eingaben schützen ----------
+// Beim Öffnen wird der Stand aller Felder gemerkt; X, Wischen, Zurück, Esc und Klick auf den
+// Hintergrund fragen nach, wenn sich etwas geändert hat.
+const abbild = (d) => JSON.stringify([
+  $$("input, select, textarea", d).map((f) => (f.type === "checkbox" ? f.checked : f.dataset.vorschlag ? "" : f.value)),
+  d.id === "dialog-termin" && !bearbeiteterTermin ? [entwurfPunkte, entwurfNotizen] : null,
+]);
+const standMerken = (d) => { d._stand = abbild(d); };
+function darfSchliessen(d) {
+  if (d._laeuft && Date.now() - d._laeuft < 10000) { meldung("Wird noch gespeichert …"); return false; }
+  const notizFeld = $("[data-notiz-feld]", d);
+  const geaendert = (d._stand != null && abbild(d) !== d._stand) ||
+    (notizFeld && notizFeld.value.trim() !== (S.notizen || []).find((n) => n.id === notizFeld.dataset.notizFeld)?.text);
+  return !geaendert || confirm("Deine Eingaben sind noch nicht gespeichert. Trotzdem schließen?");
+}
+window.__darfSchliessen = darfSchliessen;
 
 // Auf Handys nicht von selbst ins Textfeld springen (sonst klappt die Tastatur auf)
 const istTouch = () => matchMedia("(pointer: coarse)").matches;
@@ -97,7 +162,9 @@ const istTouch = () => matchMedia("(pointer: coarse)").matches;
 // X oben rechts schließt jedes Fenster, ohne zu speichern
 document.addEventListener("click", (e) => {
   const zu = e.target.closest("[data-schliessen]");
-  if (zu) zu.closest("dialog").close("abbrechen");
+  if (!zu) return;
+  const d = zu.closest("dialog");
+  if (darfSchliessen(d)) d.close("abbrechen");
 });
 
 // Am Computer: Klick auf den abgedunkelten Hintergrund schließt das Fenster wie das X.
@@ -117,6 +184,16 @@ document.addEventListener("click", (e) => {
   const x = d.querySelector("[data-schliessen]");
   if (x) x.click(); else d.close("abbrechen");
 });
+
+const wenigBewegung = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+// Inhalt weich wechseln, z. B. nach dem Speichern vom Formular zur Ansicht
+function sanftZeigen(el, x = 0, y = 8) {
+  if (!el) return;
+  el.animate(
+    wenigBewegung() ? [{ opacity: 0 }, { opacity: 1 }]
+      : [{ opacity: 0, transform: `translate(${x}px, ${y}px)` }, { opacity: 1, transform: "none" }],
+    { duration: wenigBewegung() ? 150 : 320, easing: "cubic-bezier(.32,.72,0,1)" });
+}
 
 function zeige(id) {
   for (const x of ["laden", "anmeldung", "app"]) $("#" + x).hidden = x !== id;
@@ -747,8 +824,24 @@ function zeichneAlles() {
   zeichneAufgaben();
   zeichneProjekte();
   zeichneMehr();
-  if (dT.open) zeichneUnterpunkte();
-  if (dT.open && !notizInBearbeitung) zeichneNotizen(); // eine gerade bearbeitete Notiz nicht überschreiben
+  if (dT.open) terminFensterAuffrischen();
+}
+
+// Offenes Terminfenster auf den neuesten Stand bringen (z. B. wenn sich jemand anderes einträgt)
+function terminFensterAuffrischen() {
+  if (bearbeiteterTermin && terminModus === "ansicht") {
+    const t = terminVon(bearbeiteterTermin.id);
+    if (!t) {
+      $("#t-neuer-punkt").value = ""; $("#t-neue-notiz").value = "";
+      dT.close("abbrechen");
+      return meldung("Dieser Termin wurde inzwischen gelöscht.", true);
+    }
+    bearbeiteterTermin = t;
+    terminKopfZeichnen(t);
+    zeichneRueckmeldung(t);
+  }
+  zeichneUnterpunkte();
+  if (!notizInBearbeitung) zeichneNotizen(); // eine gerade bearbeitete Notiz nicht überschreiben
 }
 
 // Alle Klicks im Inhalt an einer Stelle: Karten, Knöpfe, Aktionen
@@ -943,6 +1036,11 @@ function zeichneSchichtenAnsicht(t) {
     $("#t-schichten-ansicht").innerHTML = `<li class="klein">Noch keine Schichten angelegt. Über „Termin bearbeiten“ hinzufügen.</li>`;
     return;
   }
+  // Gerade getippte Namen („Ohne App“) beim Neuzeichnen behalten
+  const getippt = $$("#t-schichten-ansicht [data-name-zeile]:not([hidden])").map((z) => {
+    const f = $("input", z);
+    return { id: z.dataset.nameZeile, wert: f.value, fokus: document.activeElement === f };
+  });
   $("#t-schichten-ansicht").innerHTML = liste.map((x) => {
     const leute = eintraegeVon(x.id);
     const dabei = binDabei(x.id);
@@ -974,6 +1072,14 @@ function zeichneSchichtenAnsicht(t) {
       ${andererZeile}
     </li>`;
   }).join("");
+  for (const g of getippt) {
+    const z = $(`#t-schichten-ansicht [data-name-zeile="${g.id}"]`);
+    if (!z) continue;
+    z.hidden = false;
+    $(`[data-name-oeffnen="${g.id}"]`)?.setAttribute("aria-expanded", "true");
+    $("input", z).value = g.wert;
+    if (g.fokus) $("input", z).focus();
+  }
 }
 
 function schichtFehler(error) {
@@ -1052,6 +1158,7 @@ async function nameEintragen(t, schichtId) {
   const x = S.schichten.find((y) => y.id === schichtId);
   const id = crypto.randomUUID();
   const alt = S.schichtEintraege;
+  feld.closest("[data-name-zeile]").hidden = true;
   S.schichtEintraege = alt.concat([{ id, schicht_id: schichtId, person: null, name, created_at: new Date().toISOString() }]);
   const { error } = await sb.from("schicht_eintraege").insert({ id, schicht_id: schichtId, person: null, name });
   let voll = false;
@@ -1125,9 +1232,8 @@ function schichtenPruefen(mitSchichten) {
 }
 
 // Speichert den Entwurf: Entferntes löschen, Geändertes ändern, Neues anlegen
-async function schichtenSpeichern(terminId, mitSchichten) {
+async function schichtenSpeichern(terminId, bleiben) {
   const vorher = schichtenVon(terminId);
-  const bleiben = mitSchichten ? entwurfSchichten : [];
   const fehler = [];
   for (const x of vorher) {
     if (!bleiben.some((y) => y.id === x.id)) {
@@ -1147,7 +1253,8 @@ async function schichtenSpeichern(terminId, mitSchichten) {
       if (error) fehler.push(error);
     }
   }
-  if (fehler.length) { console.error(fehler); meldung("Termin gespeichert, aber die Schichten nicht vollständig.", true); }
+  if (fehler.length) console.error(fehler);
+  return !fehler.length;
 }
 
 const namenListe = (ids) => ids.map((id) => nameVon(id) + (id === S.userId ? " (ich)" : "")).sort((x, y) => x.localeCompare(y, "de"));
@@ -1233,7 +1340,7 @@ function aufgabeHtml(a, { mitProjekt = true, liste = null } = {}) {
   const sortierbar = S.sortieren && liste && a.status !== "erledigt";
   let knoepfe = "";
   if (sortierbar) {
-    const ids = S.listen[liste] || [];
+    const ids = gleicherStand(S.listen[liste] || [], a);
     const i = ids.indexOf(a.id);
     knoepfe = `<button class="knopf klein pfeil" data-tun="hoch" aria-label="Nach oben" ${i <= 0 ? "disabled" : ""}>${ico("hoch")} Hoch</button>
                <button class="knopf klein pfeil" data-tun="runter" aria-label="Nach unten" ${i === ids.length - 1 ? "disabled" : ""}>${ico("runter")} Runter</button>`;
@@ -1275,6 +1382,21 @@ const nachFrist = (x, y) =>
 // ------------------------------------------------------------------
 //  Termine
 // ------------------------------------------------------------------
+// Fristen von Aufgaben ohne Termin: klein wie externe Termine
+function fristKarte(a) {
+  const wer = werVon(a);
+  const meta = bloecke([
+    a.faellig_zeit ? `bis ${uhr(a.faellig_zeit)}\u00a0Uhr` : "",
+    wer ? `${ico("person")} ${esc(wer)}${a.zustaendig === S.userId ? " (ich)" : ""}` : "",
+  ]);
+  return `<button class="termin-extern termin-frist ${fristZustand(a)}" data-aufgabe="${a.id}">
+    <span class="te-datum"><span class="wt">${esc(wochentag(a.faellig))}</span><span class="tg">${alsDatum(a.faellig).getDate()}</span></span>
+    <span class="te-text">
+      <span class="te-titel">Frist: ${esc(a.titel)}</span>
+      ${meta ? `<span class="te-wer">${meta}</span>` : ""}
+    </span></button>`;
+}
+
 function zeichneTermine() {
   const h = heute();
   const kommend = S.zeitraum === "kommend";
@@ -1299,7 +1421,12 @@ function zeichneTermine() {
     ? S.termine
         .filter((t) => !istVerknuepft(t) && !t.extern && (t.bis_datum || t.datum) < h)
         .filter((t) => unterpunkteVon(t.id).some((a) => a.status !== "erledigt"))
-        .sort((x, y) => ((x.datum + (x.start_zeit || "")) < (y.datum + (y.start_zeit || "")) ? -1 : 1))
+        .map((t) => ({ sort: t.datum + (t.start_zeit || ""), html: () => terminKarte(t, { mitMarke: false }) }))
+        // Überfällige Aufgaben ohne Termin stehen dazwischen, nach Datum
+        .concat(S.aufgaben
+          .filter((a) => a.faellig && a.status !== "erledigt" && a.faellig < h && !a.termin_id)
+          .map((a) => ({ sort: a.faellig + (a.faellig_zeit || "23:59"), html: () => fristKarte(a) })))
+        .sort((x, y) => (x.sort < y.sort ? -1 : 1))
     : [];
 
   const ziel = $("#termin-liste");
@@ -1311,7 +1438,7 @@ function zeichneTermine() {
   let html = "";
   if (nichtAbgeschlossen.length) {
     html += `<h2 class="monat">Nicht abgeschlossen</h2>`;
-    html += nichtAbgeschlossen.map((t) => terminKarte(t, { mitMarke: false })).join("");
+    html += nichtAbgeschlossen.map((x) => x.html()).join("");
   }
   let monat = "";
   for (const e of eintraege) {
@@ -1320,19 +1447,7 @@ function zeichneTermine() {
     if (e.art === "termin") {
       html += terminKarte(e.t, { mitMarke: kommend });
     } else {
-      const a = e.a;
-      const wer = werVon(a);
-      // Fristen: klein wie externe Termine, aber dunkelgrün
-      const meta = bloecke([
-        a.faellig_zeit ? `bis ${uhr(a.faellig_zeit)}\u00a0Uhr` : "",
-        wer ? `${ico("person")} ${esc(wer)}${a.zustaendig === S.userId ? " (ich)" : ""}` : "",
-      ]);
-      html += `<button class="termin-extern termin-frist ${fristZustand(a)}" data-aufgabe="${a.id}">
-        <span class="te-datum"><span class="wt">${esc(wochentag(a.faellig))}</span><span class="tg">${alsDatum(a.faellig).getDate()}</span></span>
-        <span class="te-text">
-          <span class="te-titel">Frist: ${esc(a.titel)}</span>
-          ${meta ? `<span class="te-wer">${meta}</span>` : ""}
-        </span></button>`;
+      html += fristKarte(e.a);
     }
   }
   ziel.innerHTML = html;
@@ -1399,6 +1514,7 @@ $("#t-start").addEventListener("change", () => {
 let terminModus = "ansicht";
 
 function oeffneTermin(t = null, vorgabe = {}, modus = t ? "ansicht" : "bearbeiten") {
+  offeneEingabenSichern();               // noch Getipptes im bisher offenen Termin nicht verlieren
   bearbeiteterTermin = t;
   entwurfPunkte = [];
   entwurfNotizen = [];
@@ -1433,8 +1549,16 @@ function oeffneTermin(t = null, vorgabe = {}, modus = t ? "ansicht" : "bearbeite
   zeichneUnterpunkte();
   setzeTerminModus(modus);
   dT.returnValue = "";
+  dT._stand = null;
+  if (modus === "bearbeiten") standMerken(dT);
   if (!dT.open) dT.showModal();
+  else dT.scrollTop = 0;
   if (!t && !istTouch()) $("#t-titel").focus();
+}
+
+function terminKopfZeichnen(t) {
+  $("#termin-ueberschrift").innerHTML = `${esc(t.titel)} ${relMarke(t.datum)}`;
+  $("#t-info").innerHTML = t.quelle ? terminInfo(t, true) : terminUebersicht(t);
 }
 
 function setzeTerminModus(modus) {
@@ -1443,11 +1567,11 @@ function setzeTerminModus(modus) {
   const ansicht = modus === "ansicht" && !!t;
   const importiert = !!t?.quelle;
   // In der Ansicht steht der Name des Termins oben, direkt darunter Datum und Ort
-  if (ansicht) $("#termin-ueberschrift").innerHTML = `${esc(t.titel)} ${relMarke(t.datum)}`;
+  if (ansicht) terminKopfZeichnen(t);
   else $("#termin-ueberschrift").textContent = importiert ? "Kreistermin ergänzen" : t ? "Termin bearbeiten" : "Neuer Termin";
   dT.classList.toggle("ansicht", ansicht);
   $("#t-info").hidden = !(ansicht || importiert);
-  if (ansicht || importiert) $("#t-info").innerHTML = importiert ? terminInfo(t, ansicht) : terminUebersicht(t);
+  if (importiert && !ansicht) $("#t-info").innerHTML = terminInfo(t, false);
   $("#t-felder").hidden = ansicht || importiert;
   $("#t-projekt-bereich").hidden = ansicht;
   // Aufgaben: in der Ansicht direkt unter den Infos, beim Anlegen unten; beim Bearbeiten ausgeblendet
@@ -1467,8 +1591,10 @@ function setzeTerminModus(modus) {
 }
 
 $("#t-bearbeiten").addEventListener("click", () => {
+  offeneEingabenSichern();
   setzeTerminModus("bearbeiten");
-  $("#dialog-termin").scrollTop = 0;
+  standMerken(dT);
+  dT.scrollTop = 0;
 });
 $("#t-abbrechen").addEventListener("click", () => {
   // Beim Bearbeiten: zurück zur Ansicht (Änderungen verwerfen); beim Anlegen: schließen
@@ -1730,8 +1856,8 @@ function zeichneUnterpunkte() {
       const wer = werVon(a);
       const meta = bloecke([wer ? `${ico("person")} ${esc(wer)}` : "", fristText(a)]);
       const pfeile = punkteSortieren
-        ? `<button type="button" class="punkt-pfeil" data-punkt-hoch="${a.id}" aria-label="Nach oben" ${i === 0 ? "disabled" : ""}>${ico("hoch")}</button>
-           <button type="button" class="punkt-pfeil" data-punkt-runter="${a.id}" aria-label="Nach unten" ${i === punkte.length - 1 ? "disabled" : ""}>${ico("runter")}</button>`
+        ? `<button type="button" class="punkt-pfeil" data-punkt-hoch="${a.id}" aria-label="Nach oben" ${punkte[i - 1]?.status !== a.status ? "disabled" : ""}>${ico("hoch")}</button>
+           <button type="button" class="punkt-pfeil" data-punkt-runter="${a.id}" aria-label="Nach unten" ${punkte[i + 1]?.status !== a.status ? "disabled" : ""}>${ico("runter")}</button>`
         : "";
       return `<li class="punkt${a.status === "erledigt" ? " erledigt" : ""} ${fristZustand(a)}">
         <input type="checkbox" data-punkt-haken="${a.id}" ${a.status === "erledigt" ? "checked" : ""} aria-label="${esc(a.titel)} erledigt">
@@ -1797,57 +1923,82 @@ $("#t-unterpunkte").addEventListener("change", async (e) => {
   const haken = e.target.closest("[data-punkt-haken]");
   if (!haken) return;
   const a = S.aufgaben.find((x) => x.id === haken.dataset.punktHaken);
-  if (a) await aendereAufgabe(a, { status: haken.checked ? "erledigt" : "offen" });
+  if (a) await aendereAufgabe(a, { status: haken.checked ? "erledigt" : standVorErledigt.get(a.id) || "offen" });
 });
 
-dT.addEventListener("close", async () => {
-  if (dT.returnValue !== "speichern") {
-    if (!bearbeiteterTermin) { nachAnlegen.termin = null; return; }
-    // In der Ansicht getippter, noch nicht hinzugefügter Unterpunkt geht nicht verloren
-    const offen = terminModus === "ansicht" ? $("#t-neuer-punkt").value.trim() : "";
-    if (offen) {
-      $("#t-neuer-punkt").value = "";
-      const { error } = await sb.from("aufgaben").insert({ titel: offen, termin_id: bearbeiteterTermin.id });
-      if (!error) { meldung("Aufgabe hinzugefügt."); neuLadenUndZeichnen(); }
-    }
-    return;
-  }
+// In der Ansicht getippte, noch nicht hinzugefügte Aufgaben und Notizen gehen nicht verloren
+async function offeneEingabenSichern() {
+  const t = bearbeiteterTermin;
+  if (!t || terminModus !== "ansicht") return;
+  const titel = $("#t-neuer-punkt").value.trim();
+  const text = $("#t-neue-notiz").value.trim();
+  $("#t-neuer-punkt").value = "";
+  $("#t-neue-notiz").value = "";
+  if (!titel && !text) return;
+  const ergebnisse = await Promise.all([
+    titel ? sb.from("aufgaben").insert({ titel, termin_id: t.id }) : {},
+    text ? sb.from("notizen").insert({ text, termin_id: t.id, von: S.userId }) : {},
+  ]);
+  const fehler = ergebnisse.map((x) => x.error).filter(Boolean);
+  if (fehler.length) { console.error(fehler); meldung(`Nicht gespeichert: „${titel || text}“. Bitte noch einmal eintragen.`, true); }
+  else meldung(titel && text ? "Aufgabe und Notiz hinzugefügt." : titel ? "Aufgabe hinzugefügt." : "Notiz hinzugefügt.");
+  neuLadenUndZeichnen();
+}
+
+dT.addEventListener("close", () => {
+  if (!bearbeiteterTermin) nachAnlegen.termin = null;
+  else offeneEingabenSichern();
+  dT._stand = null;
+});
+
+// Nach dem Speichern im selben Fenster zur Ansicht wechseln (falls es noch offen ist)
+function zurAnsicht(vorher, id) {
+  const t = terminVon(id);
+  if (!dT.open || bearbeiteterTermin !== vorher || !t) return;
+  oeffneTermin(t);
+  sanftZeigen($("#form-termin"));
+}
+
+speichernMit(dT, async () => {
+  // Alle Werte vor dem ersten Warten festhalten: Was danach geöffnet wird, darf nichts mehr ändern
+  const t = bearbeiteterTermin;
   const extern = $("#t-extern").checked;
   const zustaendig = extern ? $("#t-wer").value || null : null;
-  if (bearbeiteterTermin?.quelle) {
+  const nochmal = "Speichern hat nicht geklappt. Bitte noch einmal versuchen.";
+  if (t?.quelle) {
     // Termin von der Website: nur unsere Ergänzungen speichern
-    const offen = $("#t-neuer-punkt").value.trim();
     const { error } = await sb.from("termine")
       .update({ zustaendig, projekt_id: $("#t-projekt").value || null, gehoert_zu: $("#t-gehoert").value || null })
-      .eq("id", bearbeiteterTermin.id);
-    if (!error && offen) await sb.from("aufgaben").insert({ titel: offen, termin_id: bearbeiteterTermin.id });
-    if (error) { console.error(error); meldung("Speichern hat nicht geklappt. Bitte noch einmal versuchen.", true); return wiederOeffnen(dT); }
-    meldung("Gespeichert.");
+      .eq("id", t.id);
+    if (error) { console.error(error); return meldung(nochmal, true); }
     await neuLadenUndZeichnen();
-    return terminVon(bearbeiteterTermin.id) && oeffneTermin(terminVon(bearbeiteterTermin.id));
+    zurAnsicht(t, t.id);
+    return meldung("Gespeichert.");
   }
   const ohneDatum = !extern && $("#t-ohne-datum").checked;
-  if (ohneDatum && !$("#t-projekt").value) { meldung("Termine ohne Datum gehören zu einem Projekt. Bitte wähle unten ein Projekt aus.", true); return wiederOeffnen(dT); }
+  if (ohneDatum && !$("#t-projekt").value) return meldung("Termine ohne Datum gehören zu einem Projekt. Bitte wähle unten ein Projekt aus.", true);
   const datum = ohneDatum ? null : $("#t-datum").value;
   let bis = ohneDatum ? null : $("#t-bis").value || null;
   const start = ohneDatum || $("#t-ganztags").checked ? null : $("#t-start").value || null;
   const ende = start ? $("#t-ende").value || null : null;
-  if (bis && bis < datum) { meldung("Der letzte Tag liegt vor dem ersten Tag.", true); return wiederOeffnen(dT); }
+  if (bis && bis < datum) return meldung("Der letzte Tag liegt vor dem ersten Tag.", true);
   if (bis === datum) bis = null;
+  if (!bis && endeVorBeginn(start, ende)) return meldung(ENDE_VOR_BEGINN, true);
 
   const titel = $("#t-titel").value.trim() || projektVon($("#t-projekt").value)?.name || "";
-  if (!titel) { meldung("Bitte gib dem Termin einen Titel.", true); return wiederOeffnen(dT); }
+  if (!titel) return meldung("Bitte gib dem Termin einen Titel.", true);
   const mitSchichten = !extern && $("#t-mit-schichten").checked && entwurfSchichten.length > 0;
   const schichtFehler = schichtenPruefen(mitSchichten);
-  if (schichtFehler) { meldung(schichtFehler, true); return wiederOeffnen(dT); }
-  if (bearbeiteterTermin && !mitSchichten) {
-    const belegt = schichtenVon(bearbeiteterTermin.id).reduce((n, x) => n + eintraegeVon(x.id).length, 0);
-    if (belegt && !confirm(`Die Schichten werden entfernt, obwohl sich schon ${belegt === 1 ? "jemand eingetragen hat" : `${belegt} Personen eingetragen haben`}. Trotzdem speichern?`)) return wiederOeffnen(dT);
+  if (schichtFehler) return meldung(schichtFehler, true);
+  const schichten = mitSchichten ? entwurfSchichten.map((x) => ({ ...x })) : [];
+  if (t && !mitSchichten) {
+    const belegt = schichtenVon(t.id).reduce((n, x) => n + eintraegeVon(x.id).length, 0);
+    if (belegt && !confirm(`Die Schichten werden entfernt, obwohl sich schon ${belegt === 1 ? "jemand eingetragen hat" : `${belegt} Personen eingetragen haben`}. Trotzdem speichern?`)) return;
   }
   // Ohne eigene Uhrzeit gilt die Zeit von der ersten bis zur letzten Schicht
   let start2 = start, ende2 = ende;
   if (mitSchichten && !start && !ohneDatum && !$("#t-ganztags").checked) {
-    const zeiten = entwurfSchichten.map((x) => [x.start_zeit, x.end_zeit]).flat().sort();
+    const zeiten = schichten.map((x) => [x.start_zeit, x.end_zeit]).flat().sort();
     start2 = zeiten[0]; ende2 = zeiten[zeiten.length - 1];
   }
   const daten = {
@@ -1864,39 +2015,42 @@ dT.addEventListener("close", async () => {
     gehoert_zu: extern ? $("#t-gehoert").value || null : null,
     mit_schichten: mitSchichten,
   };
-  // Noch nicht hinzugefügter Text im Unterpunkt-Feld soll nicht verloren gehen
-  const offen = $("#t-neuer-punkt").value.trim();
-  if (offen && !bearbeiteterTermin) entwurfPunkte.push(offen);
-  const offeneNotiz = $("#t-neue-notiz").value.trim();
-  if (offeneNotiz && !bearbeiteterTermin) entwurfNotizen.push(offeneNotiz);
+  // Neuer Termin: auch noch nicht hinzugefügter Text zählt mit
+  const punkte = t ? [] : [...entwurfPunkte, $("#t-neuer-punkt").value.trim()].filter(Boolean);
+  const notizen = t ? [] : [...entwurfNotizen, $("#t-neue-notiz").value.trim()].filter(Boolean);
+  const nachher = nachAnlegen.termin;
 
-  let fehler, neueTerminId;
-  if (bearbeiteterTermin) {
-    ({ error: fehler } = await sb.from("termine").update(daten).eq("id", bearbeiteterTermin.id));
-    if (!fehler && offen) await sb.from("aufgaben").insert({ titel: offen, termin_id: bearbeiteterTermin.id });
+  let id = t?.id;
+  const luecken = [];
+  if (t) {
+    const { error } = await sb.from("termine").update(daten).eq("id", id);
+    if (error) { console.error(error); return meldung(nochmal, true); }
   } else {
     const { data, error } = await sb.from("termine").insert(daten).select("id").single();
-    fehler = error;
-    neueTerminId = data?.id;
-    if (!error && entwurfPunkte.length) {
-      const { error: e2 } = await sb.from("aufgaben").insert(entwurfPunkte.map((titel) => ({ titel, termin_id: data.id })));
-      if (e2) meldung("Termin gespeichert, aber die Aufgaben nicht.", true);
+    if (error) { console.error(error); return meldung(nochmal, true); }
+    id = data.id;
+    if (punkte.length) {
+      const { error: e2 } = await sb.from("aufgaben").insert(punkte.map((titel) => ({ titel, termin_id: id })));
+      if (e2) { console.error(e2); luecken.push("die Aufgaben"); }
     }
-    if (!error && entwurfNotizen.length) {
-      const { error: e3 } = await sb.from("notizen").insert(entwurfNotizen.map((text) => ({ text, termin_id: data.id, von: S.userId })));
-      if (e3) { console.error(e3); meldung("Termin gespeichert, aber die Notizen nicht.", true); }
+    if (notizen.length) {
+      const { error: e3 } = await sb.from("notizen").insert(notizen.map((text) => ({ text, termin_id: id, von: S.userId })));
+      if (e3) { console.error(e3); luecken.push("die Notizen"); }
     }
   }
-  if (fehler) { console.error(fehler); meldung("Speichern hat nicht geklappt. Bitte noch einmal versuchen.", true); return wiederOeffnen(dT); }
-  await schichtenSpeichern(neueTerminId || bearbeiteterTermin.id, mitSchichten);
-  meldung(bearbeiteterTermin ? "Termin gespeichert." : "Termin eingetragen.");
-  entwurfPunkte = [];
-  entwurfNotizen = [];
+  if (!(await schichtenSpeichern(id, schichten))) luecken.push("die Schichten");
   await neuLadenUndZeichnen();
-  if (neueTerminId && nachAnlegen.termin) { const f = nachAnlegen.termin; nachAnlegen.termin = null; return f(neueTerminId); }
-  // Danach die schlanke Ansicht zeigen – dort lassen sich gleich Aufgaben anlegen
-  const id = neueTerminId || bearbeiteterTermin?.id;
-  if (id && terminVon(id)) oeffneTermin(terminVon(id));
+  if (nachher) {
+    // Aus einer Auswahlliste angelegt: dort auswählen
+    nachAnlegen.termin = null;
+    dT.close("gespeichert");
+    nachher(id);
+  } else {
+    // Danach die schlanke Ansicht zeigen – dort lassen sich gleich Aufgaben anlegen
+    zurAnsicht(t, id);
+  }
+  if (luecken.length) meldung(`Termin gespeichert, aber ${luecken.join(" und ")} nicht vollständig.`, true);
+  else meldung(t ? "Termin gespeichert." : "Termin eingetragen.");
 });
 
 $("#t-loeschen").addEventListener("click", async () => {
@@ -1979,8 +2133,10 @@ function sortierKnoepfeAktualisieren() {
   $$('[data-aktion="nach-datum"]').forEach((b) => (b.hidden = !S.sortieren));
 }
 
+const standVorErledigt = new Map();       // Aufgabe → Stand, bevor sie abgehakt wurde
 async function aendereAufgabe(a, aenderung, text) {
   const vorher = { ...a };
+  if (aenderung.status === "erledigt" && a.status !== "erledigt") standVorErledigt.set(a.id, a.status);
   Object.assign(a, aenderung);            // sofort anzeigen …
   zeichneAlles();
   const { error } = await sb.from("aufgaben").update(aenderung).eq("id", a.id);
@@ -2007,7 +2163,10 @@ function aufgabenAktion(a, tun, liste) {
 }
 
 // --- Reihenfolge von Hand ---
+// Sortiert wird innerhalb desselben Stands („In Arbeit“ steht immer vor „Offen“)
+const gleicherStand = (ids, a) => ids.filter((id) => S.aufgaben.find((x) => x.id === id)?.status === a.status);
 async function verschiebe(a, richtung, ids) {
+  ids = gleicherStand(ids, a);
   const i = ids.indexOf(a.id);
   const schritt = richtung === "hoch" ? -1 : 1;
   const nachbar = S.aufgaben.find((x) => x.id === ids[i + schritt]);
@@ -2078,7 +2237,7 @@ const nachAnlegen = { projekt: null, termin: null };
 const neuAusAuswahl = {
   "t-projekt": () => ["projekt", (id) => { projektOptionen($("#t-projekt"), id); titelVorgabeAktualisieren(); }],
   "a-projekt": () => ["projekt", (id) => projektOptionen($("#a-projekt"), id)],
-  "a-termin": () => ["termin", (id) => { terminAuswahl(id); projektAnzeigeAktualisieren(); },
+  "a-termin": () => ["termin", (id) => { terminAuswahl(id); projektAnzeigeAktualisieren(); zeitFeldUmschalten(); },
     { projekt_id: $("#a-projekt-bereich").hidden ? null : $("#a-projekt").value || null }],
 };
 document.addEventListener("change", (e) => {
@@ -2115,71 +2274,93 @@ function projektAnzeigeAktualisieren() {
 }
 $("#a-termin").addEventListener("change", projektAnzeigeAktualisieren);
 
-// Uhrzeit nur zusammen mit einem Datum
+// Gehört die Aufgabe zu einem Termin, öffnet sich die Datumsauswahl am Tag des Termins.
+// Das ist nur ein Vorschlag (data-vorschlag): Ohne Auswahl bleibt die Frist leer.
+const fristFeld = $("#a-faellig");
+const fristWert = () => (fristFeld.dataset.vorschlag ? "" : fristFeld.value);
+// Uhrzeit nur zusammen mit einem Datum; „Am Tag des Termins“ als Abkürzung, solange keins gewählt ist
 function zeitFeldUmschalten() {
-  const ohneDatum = !$("#a-faellig").value;
+  const ohneDatum = !fristWert();
   $("#a-zeit").disabled = ohneDatum;
   if (ohneDatum) $("#a-zeit").value = "";
-}
-$("#a-faellig").addEventListener("change", zeitFeldUmschalten);
-$("#a-faellig").addEventListener("change", () => { if ($("#a-faellig").value) $("#a-abstand-hinweis").hidden = true; });
-$("#a-faellig").addEventListener("input", zeitFeldUmschalten);
-
-// Gehört die Aufgabe zu einem Termin, öffnet sich die Datumsauswahl am Tag des Termins
-function fristVorbelegen() {
-  const feld = $("#a-faellig");
-  if (feld.value) return;
   const t = terminVon($("#a-termin").value);
-  if (!t?.datum) return;
-  feld.value = t.datum;
+  const knopf = $("#a-termin-tag");
+  knopf.hidden = !ohneDatum || !t?.datum;
+  if (t?.datum) knopf.textContent = `Am Tag des Termins (${kurzesDatum(t.datum)})`;
+}
+function fristGewaehlt() {
+  delete fristFeld.dataset.vorschlag;
+  if (fristFeld.value) $("#a-abstand-hinweis").hidden = true;
   zeitFeldUmschalten();
 }
-$("#a-faellig").addEventListener("pointerdown", fristVorbelegen);
-$("#a-faellig").addEventListener("focus", fristVorbelegen);
+fristFeld.addEventListener("change", fristGewaehlt);
+fristFeld.addEventListener("input", fristGewaehlt);
+function fristVorschlagen() {
+  const t = terminVon($("#a-termin").value);
+  if (fristFeld.value || !t?.datum) return;
+  fristFeld.value = t.datum;
+  fristFeld.dataset.vorschlag = "1";
+}
+fristFeld.addEventListener("pointerdown", fristVorschlagen);
+fristFeld.addEventListener("focus", fristVorschlagen);
+fristFeld.addEventListener("blur", () => {
+  if (!fristFeld.dataset.vorschlag) return;
+  delete fristFeld.dataset.vorschlag;
+  fristFeld.value = "";
+});
+$("#a-termin-tag").addEventListener("click", () => {
+  const t = terminVon($("#a-termin").value);
+  if (!t?.datum) return;
+  fristFeld.value = t.datum;
+  fristGewaehlt();
+});
+$("#a-termin").addEventListener("change", zeitFeldUmschalten);
 
 function oeffneAufgabe(a = null, vorgabe = {}) {
   bearbeiteteAufgabe = a;
   $("#aufgabe-ueberschrift").textContent = a ? "Aufgabe bearbeiten" : "Neue Aufgabe";
   $("#a-titel").value = a?.titel || "";
   personenAuswahl(a);
-  $("#a-faellig").value = a?.faellig || "";
+  delete fristFeld.dataset.vorschlag;
+  fristFeld.value = a?.faellig || "";
   $("#a-zeit").value = uhr(a?.faellig_zeit);
   $("#a-abstand-hinweis").hidden = !(a && !a.faellig && a.frist_abstand != null);
   if (a && a.frist_abstand != null) $("#a-abstand-hinweis").textContent = `Frist: ${abstandText(a.frist_abstand, a.frist_zeit)}. Sie wird zum Datum, sobald der Termin eins hat.`;
-  zeitFeldUmschalten();
   $("#a-status").value = a?.status || "offen";
   $("#a-notiz").value = a?.beschreibung || "";
   terminAuswahl(a ? a.termin_id : vorgabe.termin_id);
   projektOptionen($("#a-projekt"), a ? a.projekt_id : vorgabe.projekt_id);
   letzterTermin = null;
   projektAnzeigeAktualisieren();
+  zeitFeldUmschalten();
   $("#a-loeschen").hidden = !a;
   dA.returnValue = "";
+  standMerken(dA);
   dA.showModal();
   if (!a && !istTouch()) $("#a-titel").focus();
 }
 
-dA.addEventListener("close", async () => {
-  if (dA.returnValue !== "speichern") return;
+dA.addEventListener("close", () => { dA._stand = null; });
+speichernMit(dA, async () => {
+  const a = bearbeiteteAufgabe;
+  const faellig = fristWert() || null;
   const daten = {
     titel: $("#a-titel").value.trim(),
     zustaendig: ($("#a-wer").value !== "extern" && $("#a-wer").value) || null,
     zustaendig_extern: $("#a-wer").value === "extern" ? leer($("#a-extern").value) : null,
-    faellig: $("#a-faellig").value || null,
-    faellig_zeit: ($("#a-faellig").value && $("#a-zeit").value) || null,
+    faellig,
+    faellig_zeit: (faellig && $("#a-zeit").value) || null,
     status: $("#a-status").value,
     beschreibung: leer($("#a-notiz").value),
     termin_id: $("#a-termin").value || null,
     // Mit Termin gilt dessen Projekt (die Datenbank erzwingt das ebenfalls)
     projekt_id: $("#a-termin").value ? null : $("#a-projekt").value || null,
   };
-  const anfrage = bearbeiteteAufgabe
-    ? sb.from("aufgaben").update(daten).eq("id", bearbeiteteAufgabe.id)
-    : sb.from("aufgaben").insert(daten);
-  const { error } = await anfrage;
-  if (error) { console.error(error); meldung("Speichern hat nicht geklappt. Bitte noch einmal versuchen.", true); return wiederOeffnen(dA); }
-  meldung(bearbeiteteAufgabe ? "Gespeichert." : "Aufgabe angelegt.");
+  const { error } = await (a ? sb.from("aufgaben").update(daten).eq("id", a.id) : sb.from("aufgaben").insert(daten));
+  if (error) { console.error(error); return meldung("Speichern hat nicht geklappt. Bitte noch einmal versuchen.", true); }
   await neuLadenUndZeichnen();
+  if (dA.open && bearbeiteteAufgabe === a) dA.close("gespeichert");
+  meldung(a ? "Gespeichert." : "Aufgabe angelegt.");
 });
 
 $("#a-loeschen").addEventListener("click", async () => {
@@ -2343,7 +2524,7 @@ function zeichneProjekte() {
       <h2 style="padding-right:3.2rem">${ico("ordner")} ${esc(p.name)}${p.abgeschlossen ? ' <span class="marke">abgeschlossen</span>' : p.in_planung ? ' <span class="marke planung">in Planung</span>' : ""}</h2>
       ${p.beschreibung ? `<p>${esc(p.beschreibung)}</p>` : ""}
       <p>${ico("person")} ${p.zustaendig ? `Zuständig: <strong>${esc(nameVon(p.zustaendig) || "?")}</strong>${p.zustaendig === S.userId ? " (ich)" : ""}` : "Noch niemand zuständig"}</p>
-      ${z.freie.length ? `<p>${fortschritt(z.freieErledigt, z.freie.length, z.freie.length === 1 ? "Aufgabe erledigt" : "Aufgaben erledigt")}</p>` : ""}
+      ${z.aktuellOffen ? `<p>${fortschritt(z.aktuellErledigt, z.aktuell.length, z.aktuell.length === 1 ? "Aufgabe erledigt" : "Aufgaben erledigt")}</p>` : ""}
       ${p.in_planung && !p.abgeschlossen ? `<button class="knopf haupt breit" data-aktion="projekt-starten">${ico("start")} Projekt starten</button>` : ""}
       <div class="knopf-reihe">
         <button class="knopf" data-aktion="projekt-bearbeiten">${ico("stift")} Bearbeiten</button>
@@ -2421,12 +2602,18 @@ function oeffneProjekt(p = null, vorgabe = {}) {
   $("#p-abgeschlossen-zeile").hidden = !p;
   $("#p-loeschen").hidden = !p;
   dP.returnValue = "";
+  standMerken(dP);
   dP.showModal();
   if (!p && !istTouch()) $("#p-name").focus();
 }
 
-dP.addEventListener("close", async () => {
-  if (dP.returnValue !== "speichern") { if (!bearbeitetesProjekt) nachAnlegen.projekt = null; return; }
+dP.addEventListener("close", () => {
+  if (dP.returnValue !== "gespeichert" && !bearbeitetesProjekt) nachAnlegen.projekt = null;
+  dP._stand = null;
+});
+speichernMit(dP, async () => {
+  const p = bearbeitetesProjekt;
+  const nachher = nachAnlegen.projekt;
   const daten = {
     name: $("#p-name").value.trim(),
     beschreibung: leer($("#p-beschreibung").value),
@@ -2434,23 +2621,16 @@ dP.addEventListener("close", async () => {
     zustaendig: $("#p-zustaendig").value || null,
     in_planung: $("#p-planung").checked,
   };
-  let fehler, neueId;
-  if (bearbeitetesProjekt) {
-    ({ error: fehler } = await sb.from("projekte").update(daten).eq("id", bearbeitetesProjekt.id));
-  } else {
-    const { data, error } = await sb.from("projekte").insert(daten).select("id").single();
-    fehler = error; neueId = data?.id;
-  }
-  if (fehler) { console.error(fehler); meldung("Speichern hat nicht geklappt. Bitte noch einmal versuchen.", true); return wiederOeffnen(dP); }
-  meldung(bearbeitetesProjekt ? "Projekt gespeichert." : "Projekt angelegt.");
-  if (neueId && nachAnlegen.projekt) {
-    // Aus einer Auswahlliste angelegt: dort auswählen, nicht zur Projektseite springen
-    const f = nachAnlegen.projekt; nachAnlegen.projekt = null;
-    await neuLadenUndZeichnen();
-    return f(neueId);
-  }
-  if (neueId) { S.projektOffen = neueId; wechsleSeite("projekte"); }
+  const { data, error } = p
+    ? await sb.from("projekte").update(daten).eq("id", p.id)
+    : await sb.from("projekte").insert(daten).select("id").single();
+  if (error) { console.error(error); return meldung("Speichern hat nicht geklappt. Bitte noch einmal versuchen.", true); }
+  const neueId = p ? null : data.id;
+  if (neueId && !nachher) { S.projektOffen = neueId; wechsleSeite("projekte"); }
   await neuLadenUndZeichnen();
+  if (dP.open && bearbeitetesProjekt === p) dP.close("gespeichert");
+  if (neueId && nachher) { nachAnlegen.projekt = null; nachher(neueId); }  // aus einer Auswahlliste angelegt: dort auswählen
+  meldung(p ? "Projekt gespeichert." : "Projekt angelegt.");
 });
 
 $("#p-loeschen").addEventListener("click", async () => {
@@ -2531,28 +2711,34 @@ function dtOhneDatumUmschalten() {
 }
 $("#dt-ohne-datum").addEventListener("change", dtOhneDatumUmschalten);
 
-dDT.addEventListener("close", async () => {
-  if (dDT.returnValue !== "ok" || !duplQuelle) return;
-  const ohne = $("#dt-ohne-datum").checked && !duplQuelle.extern;
+speichernMit(dDT, async () => {
+  const quelle = duplQuelle;
+  if (!quelle) return;
+  const ohne = $("#dt-ohne-datum").checked && !quelle.extern;
   const projekt = $("#dt-projekt").value || null;
-  if (ohne && !projekt) { meldung("Termine ohne Datum gehören zu einem Projekt. Bitte wähle ein Projekt aus.", true); return wiederOeffnen(dDT); }
+  if (ohne && !projekt) { meldung("Termine ohne Datum gehören zu einem Projekt. Bitte wähle ein Projekt aus.", true); return; }
   const ganz = $("#dt-ganztags").checked;
   const start = ohne || ganz ? null : $("#dt-start").value || null;
+  const ende = start ? $("#dt-ende").value || null : null;
+  if (!quelle.bis_datum && endeVorBeginn(start, ende)) return meldung("Das Ende liegt vor dem Beginn.", true);
   const datum = ohne ? null : $("#dt-datum").value;
   const { data: neuId, error } = await sb.rpc("termin_duplizieren", {
-    quelle: duplQuelle.id,
+    quelle: quelle.id,
     neues_datum: datum,
     neue_start_zeit: start,
-    neue_end_zeit: start ? $("#dt-ende").value || null : null,
+    neue_end_zeit: ende,
   });
-  if (error) { console.error(error); meldung("Duplizieren hat nicht geklappt.", true); return wiederOeffnen(dDT); }
-  if (neuId && projekt !== (duplQuelle.projekt_id || null)) {
+  if (error) { console.error(error); return meldung("Duplizieren hat nicht geklappt.", true); }
+  let projektFehlt = false;
+  if (neuId && projekt !== (quelle.projekt_id || null)) {
     const { error: e2 } = await sb.from("termine").update({ projekt_id: projekt }).eq("id", neuId);
-    if (e2) { console.error(e2); meldung("Termin dupliziert, aber das Projekt konnte nicht geändert werden.", true); }
+    if (e2) { console.error(e2); projektFehlt = true; }
   }
   if (datum && datum >= heute() && S.zeitraum !== "kommend") $('[data-zeitraum="kommend"]').click();
-  meldung(ohne ? `Termin dupliziert – in Planung bei „${projektVon(projekt)?.name || "Projekt"}“.` : `Termin dupliziert: ${langesDatum(datum)}.`);
   await neuLadenUndZeichnen();
+  dDT.close("gespeichert");
+  if (projektFehlt) meldung("Termin dupliziert, aber das Projekt konnte nicht geändert werden.", true);
+  else meldung(ohne ? `Termin dupliziert – in Planung bei „${projektVon(projekt)?.name || "Projekt"}“.` : `Termin dupliziert: ${langesDatum(datum)}.`);
 });
 
 // --- Projekt: fragt nach Name und neuem Startdatum ---
@@ -2591,19 +2777,20 @@ function oeffneProjektDuplizieren(p) {
   dDP.showModal();
 }
 
-dDP.addEventListener("close", async () => {
-  if (dDP.returnValue !== "ok" || !duplProjekt) return;
+speichernMit(dDP, async () => {
+  if (!duplProjekt) return;
   const verschiebung = duplAnker ? tageZwischen(duplAnker, $("#dp-datum").value) : 0;
   const { data, error } = await sb.rpc("projekt_duplizieren", {
     quelle: duplProjekt.id,
     neuer_name: $("#dp-name").value.trim(),
     verschiebung_tage: verschiebung,
   });
-  if (error) { console.error(error); meldung("Duplizieren hat nicht geklappt.", true); return wiederOeffnen(dDP); }
+  if (error) { console.error(error); return meldung("Duplizieren hat nicht geklappt.", true); }
   S.projektOffen = data;
   wechsleSeite("projekte");
-  meldung("Projekt dupliziert.");
   await neuLadenUndZeichnen();
+  dDP.close("gespeichert");
+  meldung("Projekt dupliziert.");
 });
 
 // --- Aufgabe: sofort kopieren und zum Anpassen öffnen ---
@@ -2700,12 +2887,14 @@ $("#form-name").addEventListener("submit", async (e) => {
 // ------------------------------------------------------------------
 //  Datensicherung: herunterladen und wiederherstellen
 // ------------------------------------------------------------------
-const SICHERUNG_TABELLEN = ["projekte", "termine", "aufgaben", "schichten", "notizen"]; // Reihenfolge wegen Verknüpfungen
+const SICHERUNG_TABELLEN = ["projekte", "termine", "aufgaben", "schichten", "notizen", "rueckmeldungen", "schicht_eintraege"]; // Reihenfolge wegen Verknüpfungen
 
 async function alleZeilen(tabelle) {
   const zeilen = [];
   for (let von = 0; ; von += 1000) {
-    const { data, error } = await sb.from(tabelle).select("*").order("id").range(von, von + 999);
+    const abfrage = sb.from(tabelle).select("*");
+    const { data, error } = await (tabelle === "rueckmeldungen" ? abfrage.order("termin_id").order("person") : abfrage.order("id"))
+      .range(von, von + 999);
     if (error) throw error;
     zeilen.push(...data);
     if (data.length < 1000) return zeilen;
@@ -2767,6 +2956,26 @@ $("#sichern").addEventListener("click", async (e) => {
   }
 });
 
+// Notizen, Zu-/Absagen und Schicht-Eintragungen: nur Fehlendes ergänzen. Die Datenbank erlaubt das
+// jedem nur für die eigenen Einträge (und Namen ohne App); gibt zurück, wie viele fremde fehlen.
+async function zusaetzeWiederherstellen(daten, terminIds, personen) {
+  const schichtIds = new Set(S.schichten.map((x) => x.id));
+  const notizen = (daten.notizen || []).filter((n) => terminIds.has(n.termin_id) && !S.notizen.some((x) => x.id === n.id));
+  const rueck = (daten.rueckmeldungen || []).filter((r) => terminIds.has(r.termin_id) && personen.has(r.person) &&
+    !S.rueckmeldungen.some((x) => x.termin_id === r.termin_id && x.person === r.person));
+  const eintraege = (daten.schicht_eintraege || []).filter((e) => schichtIds.has(e.schicht_id) && (!e.person || personen.has(e.person)) &&
+    !S.schichtEintraege.some((x) => x.id === e.id || (e.person && x.schicht_id === e.schicht_id && x.person === e.person)));
+  let fehlend = 0;
+  const einfuegen = async (tabelle, zeile, erlaubt) => {
+    const { error } = erlaubt ? await sb.from(tabelle).insert(zeile) : { error: "fremd" };
+    if (error) { fehlend++; if (erlaubt) console.error(error); }
+  };
+  for (const { id, termin_id, text, von, created_at } of notizen) await einfuegen("notizen", { id, termin_id, text, von, created_at }, von === S.userId);
+  for (const { termin_id, person, dabei } of rueck) await einfuegen("rueckmeldungen", { termin_id, person, dabei }, person === S.userId);
+  for (const { id, schicht_id, person, name, created_at } of eintraege) await einfuegen("schicht_eintraege", { id, schicht_id, person, name, created_at }, !person || person === S.userId);
+  return fehlend;
+}
+
 $("#sicherung-datei").addEventListener("change", async (e) => {
   const datei = e.target.files?.[0];
   e.target.value = "";
@@ -2816,8 +3025,11 @@ $("#sicherung-datei").addEventListener("change", async (e) => {
         if (error) throw error;
       }
     }
-    meldung("Sicherung wiederhergestellt.");
     await neuLadenUndZeichnen();
+    const fehlend = await zusaetzeWiederherstellen(daten, terminIds, personen);
+    await neuLadenUndZeichnen();
+    if (fehlend) meldung(`Sicherung wiederhergestellt. ${fehlend === 1 ? "Ein Eintrag" : `${fehlend} Einträge`} von anderen (Notizen, Zu- und Absagen, Schichten) ließen sich nicht zurückholen; sie stehen weiter in der Datei.`, true);
+    else meldung("Sicherung wiederhergestellt.");
   } catch (err) {
     console.error(err);
     meldung("Wiederherstellen hat nicht geklappt: " + (err.message || err), true);

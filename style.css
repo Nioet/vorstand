@@ -1651,3 +1651,17 @@ dialog.schliesst { pointer-events: none; }
   .termin .termin-text > .ort { font-size: .86rem; letter-spacing: -.005em; }
   .termin { column-gap: .7rem; }
 }
+
+/* ---------- Meldungen: auch über offenen Fenstern, mit Knopf (z. B. „Rückgängig“) ---------- */
+.meldung[popover] { inset: auto; left: 50%; bottom: calc(6.8rem + env(safe-area-inset-bottom)); margin: 0; border: none; width: max-content; }
+.meldung.ruhig { transition: none; }
+.meldung:has(button) { display: flex; align-items: center; gap: 1rem; padding-block: .45rem; padding-right: .5rem; }
+.meldung button {
+  flex: 0 0 auto; min-height: 2.6rem; padding: 0 .9rem; border: none; border-radius: 9px;
+  background: rgba(255, 255, 255, .16); color: var(--sonne); font: inherit; font-weight: 700; cursor: pointer;
+}
+
+/* ---------- Während des Speicherns ---------- */
+dialog.speichert form > :not(.dialog-kopf) { pointer-events: none; }
+dialog.speichert .dialog-knoepfe .knopf:not(.haupt) { opacity: .5; }
+.frist-vorschlag { margin-top: .5rem; }

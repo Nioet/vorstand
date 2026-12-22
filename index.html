@@ -10,10 +10,10 @@
   <link rel="apple-touch-icon" href="icon-192.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Vorstand">
-  <link rel="stylesheet" href="style.css?v=20261209a">
+  <link rel="stylesheet" href="style.css?v=20261222a">
   <script src="config.js"></script>
-  <script type="module" src="bewegung.js?v=20261209a"></script>
-  <script type="module" src="app.js?v=20261209a"></script>
+  <script type="module" src="bewegung.js?v=20261222a"></script>
+  <script type="module" src="app.js?v=20261222a"></script>
 </head>
 <body>
   <!-- Ladeanzeige -->
@@ -164,7 +164,7 @@
 
         <div class="karte">
           <h2>Datensicherung</h2>
-          <p>Lädt alle Termine, Aufgaben und Projekte als Datei herunter. Am besten etwa einmal im Monat sichern und die Datei in der Grünen Wolke ablegen.</p>
+          <p>Lädt alle Termine, Aufgaben und Projekte mit Notizen, Zusagen und Schichten als Datei herunter. Am besten etwa einmal im Monat sichern und die Datei in der Grünen Wolke ablegen.</p>
           <button id="sichern" class="knopf haupt breit"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19.5h14"/></svg> Daten sichern</button>
           <p id="letzte-sicherung" class="klein"></p>
           <details class="hilfe">
@@ -361,6 +361,7 @@
         <div><label for="a-faellig">Bis wann? (freiwillig)</label><input id="a-faellig" type="date"></div>
         <div class="zeit-feld"><label for="a-zeit">Uhrzeit</label><input id="a-zeit" type="time"></div>
       </div>
+      <button type="button" id="a-termin-tag" class="knopf klein frist-vorschlag" hidden></button>
       <p id="a-abstand-hinweis" class="klein" hidden></p>
 
       <label for="a-termin">Gehört zu Termin (freiwillig)</label>

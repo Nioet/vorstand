@@ -28,6 +28,7 @@ Object.defineProperty(HTMLDialogElement.prototype, "open", {
   set(w) { offenNativ.set.call(this, w); },
 });
 const istOffen = (d) => offenNativ.get.call(d);
+window.__oberstesFenster = () => stapel[stapel.length - 1] || null;
 HTMLDialogElement.prototype.showModal = function () {
   this.style.translate = "";
   if (this.classList.contains("schliesst")) {          // wird gerade geschlossen: einfach wieder hereinholen
@@ -37,6 +38,7 @@ HTMLDialogElement.prototype.showModal = function () {
   if (!istOffen(this)) zeigen.call(this);
   if (!stapel.includes(this)) stapel.push(this);
   stapelZeichnen();
+  window.__meldungPlatz?.();
 };
 
 // Schließen mit Bewegung: erst gleitet das Fenster weg, dann wird es wirklich geschlossen
@@ -55,6 +57,7 @@ HTMLDialogElement.prototype.close = function (wert) {
   if (i >= 0) stapel.splice(i, 1);
   this.classList.remove("zurueck");
   stapelZeichnen();
+  window.__meldungPlatz?.();
   this._schliessTimer = setTimeout(echt, 360);
 };
 
@@ -63,15 +66,18 @@ document.addEventListener("submit", (e) => {
   const f = e.target;
   if (!(f instanceof HTMLFormElement) || f.method !== "dialog") return;
   const d = f.closest("dialog");
+  // Speichern läuft bei offenem Fenster (siehe speichernMit in app.js)
+  if (d?._speichern && e.submitter?.value !== "abbrechen") { e.preventDefault(); d._speichern(e.submitter); return; }
   if (!d || wenigBewegung()) return;
   e.preventDefault();
   d.close(e.submitter?.value ?? "");
 }, true);
 document.addEventListener("cancel", (e) => {
   const d = e.target;
-  if (!(d instanceof HTMLDialogElement) || wenigBewegung()) return;
+  if (!(d instanceof HTMLDialogElement)) return;
   e.preventDefault();
-  d.close();
+  if (window.__darfSchliessen?.(d) === false) return;
+  d.close("abbrechen");
 }, true);
 document.addEventListener("close", (e) => {
   const d = e.target;
@@ -80,6 +86,7 @@ document.addEventListener("close", (e) => {
   if (i >= 0) stapel.splice(i, 1);
   d.classList.remove("zurueck");
   stapelZeichnen();
+  window.__meldungPlatz?.();
 }, true);
 
 // ---------- Sheet am Kopf nach unten ziehen ----------
