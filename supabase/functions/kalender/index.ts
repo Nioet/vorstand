@@ -146,7 +146,7 @@ function terminZuEvent(t: Termin, jetzt: string, domain: string, appUrl?: string
     t.schichten?.length ? `Schichten:\n${t.schichten.join("\n")}` : null,
     t.beschreibung,
     t.projekt_name ? `Projekt: ${t.projekt_name}` : null,
-    punkte.length ? `Unterpunkte:\n${punkte.join("\n")}` : null,
+    punkte.length ? `Aufgaben:\n${punkte.join("\n")}` : null,
     link ? `Bearbeiten in der App: ${link}` : null,
   ].filter(Boolean).join("\n\n");
   if (text) z.push(`DESCRIPTION:${esc(text)}`);

@@ -1708,3 +1708,27 @@ html { overflow-x: clip; }
 .projekt-kopf .knopf-reihe, .termin-ansicht-knoepfe { flex-wrap: wrap; }
 .projekt-kopf .knopf-reihe > .knopf, .termin-ansicht-knoepfe > .knopf { min-width: max-content; }
 .termin-ansicht-knoepfe > .knopf { margin-top: 0 !important; }
+
+/* ---------- Pillen: überall dieselbe Höhe, Schrift und Polsterung, immer einzeilig ---------- */
+.etikett, .etikett.projekt-etikett, .etikett.termin-etikett, .projekt-link, .marke, .bald, .termin .notiz-zahl,
+.aufgabe .meta .bald, .punkt-meta .bald, .termin-info .ti-titel .marke, #dialog-termin.ansicht #termin-ueberschrift .marke {
+  display: inline-flex; align-items: center; gap: .35rem; box-sizing: border-box;
+  height: 1.8rem; max-width: 100%; padding: 0 .75rem;
+  font-size: .86rem; font-weight: 650; line-height: 1; letter-spacing: 0; white-space: nowrap;
+  border-radius: 999px; vertical-align: middle;
+}
+.etiketten { gap: .4rem; }
+/* Lange Namen enden mit „…“, das Datum bleibt lesbar */
+.pillen-text { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; line-height: 1.4; }
+.pillen-datum { flex: 0 0 auto; }
+.etikett .ico, .projekt-link .ico, .notiz-zahl .ico { flex: 0 0 auto; margin: 0; }
+.projekt-link .pillen-text { color: inherit; font-weight: inherit; }
+.etikett.projekt-etikett::after, .etikett.termin-etikett::after { content: "›"; flex: 0 0 auto; }
+
+/* Abhakkreise sind Kreise: ohne die Polsterung der normalen Eingabefelder */
+.punkt input[type=checkbox] { padding: 0; aspect-ratio: 1; }
+.status-ring { aspect-ratio: 1; }
+/* Angaben neben einer Pille auf gleicher Höhe */
+.glied, .block, .meta .ico, .punkt-meta .ico { vertical-align: middle; }
+#dialog-termin.ansicht #termin-ueberschrift .marke, .marke-zeile .marke { margin-left: 0; }
+.glied::before { top: 50%; translate: 0 -50%; line-height: 1; }

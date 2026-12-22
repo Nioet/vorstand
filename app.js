@@ -974,7 +974,7 @@ const datumBlock = (d) => !d
 
 function projektEtikett(projektId) {
   const p = projektVon(projektId);
-  return p ? `<span class="etikett projekt-etikett" data-zum-projekt="${p.id}" role="link" tabindex="0" title="Zum Projekt">${ico("ordner")} ${esc(p.name)}</span>` : "";
+  return p ? `<span class="etikett projekt-etikett" data-zum-projekt="${p.id}" role="link" tabindex="0" title="Zum Projekt „${esc(p.name)}“">${ico("ordner")}<span class="pillen-text">${esc(p.name)}</span></span>` : "";
 }
 
 // Projekt-Etiketten und -Links führen überall zum Projekt (vor allen anderen Klick-Reaktionen)
@@ -1410,7 +1410,7 @@ function aufgabeHtml(a, { mitProjekt = true, liste = null } = {}) {
   const frist = fristText(a);
   const t = terminVon(a.termin_id);
   const etiketten = [
-    t ? `<span class="etikett termin-etikett" data-zum-termin="${t.id}" role="link" tabindex="0" title="Zum Termin">${ico("kalender")} ${esc(t.titel)} · ${esc(kurzesDatum(t.datum))}</span>` : "",
+    t ? `<span class="etikett termin-etikett" data-zum-termin="${t.id}" role="link" tabindex="0" title="Zum Termin „${esc(t.titel)}“">${ico("kalender")}<span class="pillen-text">${esc(t.titel)}</span><span class="pillen-datum">· ${esc(kurzesDatum(t.datum))}</span></span>` : "",
     mitProjekt ? projektEtikett(projektIdVonAufgabe(a)) : "",
   ].join("");
   return `<article class="aufgabe${a.status === "erledigt" ? " ist-erledigt" : ""} ${fristZustand(a)}" data-id="${a.id}"${liste ? ` data-liste="${liste}"` : ""}>
@@ -1673,7 +1673,7 @@ function terminUebersicht(t) {
 }
 function projektLink(id) {
   const p = projektVon(id);
-  return p ? `<button type="button" class="projekt-link" data-zum-projekt="${p.id}">${ico("ordner")} ${esc(p.name)} <span aria-hidden="true">›</span></button>` : "";
+  return p ? `<button type="button" class="projekt-link" data-zum-projekt="${p.id}">${ico("ordner")}<span class="pillen-text">${esc(p.name)}</span><span class="pillen-pfeil" aria-hidden="true">›</span></button>` : "";
 }
 
 function zeichneRueckmeldung(t) {
@@ -3079,6 +3079,13 @@ $("#sichern").addEventListener("click", async (e) => {
 // Notizen, Zu-/Absagen und Schicht-Eintragungen: nur Fehlendes ergänzen. Die Datenbank erlaubt das
 // jedem nur für die eigenen Einträge (und Namen ohne App); gibt zurück, wie viele fremde fehlen.
 async function zusaetzeWiederherstellen(daten, terminIds, personen) {
+  // Admins holen auch die Einträge der anderen zurück (Datenbankfunktion)
+  if (S.ich?.admin) {
+    const { notizen = [], rueckmeldungen = [], schicht_eintraege = [] } = daten;
+    const { data, error } = await sb.rpc("sicherung_ergaenzen", { daten: { notizen, rueckmeldungen, schicht_eintraege } });
+    if (!error) return data || 0;
+    console.error(error);
+  }
   const schichtIds = new Set(S.schichten.map((x) => x.id));
   const notizen = (daten.notizen || []).filter((n) => terminIds.has(n.termin_id) && !S.notizen.some((x) => x.id === n.id));
   const rueck = (daten.rueckmeldungen || []).filter((r) => terminIds.has(r.termin_id) && personen.has(r.person) &&
