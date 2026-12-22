@@ -35,7 +35,11 @@ const wochentag = (s) => fmtWochentag.format(alsDatum(s)).replace(".", "");
 const kurzesDatum = (s) => (s ? fmtZahl.format(alsDatum(s)) : "Datum offen");
 const langesDatum = (s) => (s ? `${wochentag(s)}.,\u00a0${kurzesDatum(s)}` : "Datum steht noch nicht fest");
 // Infoblöcke, die nur als Ganzes umbrechen: "👤 Almut · 📅 nächster Termin: Sa., 28.11.26"
-const bloecke = (teile) => teile.filter(Boolean).map((t) => `<span class="block">${t}</span>`).join(" · ");
+// Der Trennpunkt gehört zum folgenden Block und verschwindet, wenn dieser in einer neuen Zeile beginnt (CSS)
+const bloecke = (teile) => {
+  const da = teile.filter(Boolean);
+  return da.length ? `<span class="bloecke">${da.map((t) => `<span class="glied"><span class="block">${t}</span></span>`).join(" ")}</span>` : "";
+};
 
 const plusTage = (s, n) => { const d = alsDatum(s); d.setDate(d.getDate() + n); return isoTag(d); };
 const tageZwischen = (von, bis) => {
@@ -414,7 +418,19 @@ async function ladeAbo() {
   zeichneAbo();
 }
 
+// Kein Netz o. Ä.: Man bleibt angemeldet und kann es einfach noch einmal versuchen
+function ladenFehlgeschlagen() {
+  $("#laden-text").textContent = "Die Daten konnten nicht geladen werden. Bist du mit dem Internet verbunden?";
+  $("#laden-nochmal").hidden = false;
+  zeige("laden");
+}
+$("#laden-nochmal").addEventListener("click", starteApp);
+window.addEventListener("online", () => { if (!$("#laden").hidden && !$("#laden-nochmal").hidden && S.userId) starteApp(); });
+
 async function starteApp() {
+  if (!S.userId) return location.reload();
+  $("#laden-text").textContent = "Einen Moment …";
+  $("#laden-nochmal").hidden = true;
   zeige("laden");
   try {
     await ladeProfile();
@@ -428,9 +444,7 @@ async function starteApp() {
     await Promise.all([ladeInhalte(), ladeAbo()]);
   } catch (err) {
     console.error(err);
-    zeige("anmeldung");
-    zeigeEmailSchritt();
-    anmeldeFehler("Die Daten konnten nicht geladen werden. Bitte später noch einmal versuchen.");
+    ladenFehlgeschlagen();
     return;
   }
   zeige("app");
@@ -505,12 +519,22 @@ const SEITEN = ["termine", "aufgaben", "projekte", "mehr", "archiv"];
 
 function wechsleSeite(seite) {
   if (!SEITEN.includes(seite)) seite = "termine";
+  const vorher = S.seite;
+  if (seite !== vorher) projektScroll.length = 0;
   S.seite = seite;
   localStorage.setItem("vorstand-seite", seite);
   for (const s of SEITEN) $("#seite-" + s).hidden = s !== seite;
   const reiter = seite === "archiv" ? "mehr" : seite;
-  $$(".leiste button").forEach((b) => b.classList.toggle("aktiv", b.dataset.seite === reiter));
+  $$(".leiste button").forEach((b) => {
+    b.classList.toggle("aktiv", b.dataset.seite === reiter);
+    if (b.dataset.seite === reiter) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+  });
   window.scrollTo(0, 0);
+  if (seite !== vorher) {
+    // Unterseite „Archiv“ schiebt sich seitlich herein, die Bereiche im Dock blenden weich über
+    const x = seite === "archiv" ? 36 : vorher === "archiv" && seite === "mehr" ? -36 : 0;
+    sanftZeigen($("#seite-" + seite), x, 0);
+  }
   if (seite === "mehr") ladeProtokoll();
   if (seite === "archiv") archivStart();
 }
@@ -651,6 +675,7 @@ async function oeffneArchivText(id) {
   original.innerHTML = `${bz ? "Bei der BZ lesen" : t.quelle === "hallo" ? "Im E-Paper ansehen" : "Original öffnen"} ${ico("extern")}`;
   $("#archiv-liste-bereich").hidden = true;
   $("#archiv-text").hidden = false;
+  sanftZeigen($("#archiv-text"), 36, 0);
   $("#archiv-zurueck").innerHTML = `${ico("zurueck")} Archiv`;
   window.scrollTo(0, 0);
 }
@@ -661,6 +686,7 @@ function schliesseArchivText() {
   $("#archiv-liste-bereich").hidden = false;
   $("#archiv-zurueck").innerHTML = `${ico("zurueck")} Mehr`;
   window.scrollTo(0, A.scroll);
+  sanftZeigen($("#archiv-liste-bereich"), -36, 0);
 }
 $("#archiv-text-zurueck").addEventListener("click", schliesseArchivText);
 $("#archiv-zurueck").addEventListener("click", () => {
@@ -793,7 +819,6 @@ $$(".leiste button").forEach((b) =>
       S.projektOffen = null;
       S.projektArchiv = false;
       zeichneProjekte();
-      window.scrollTo(0, 0);
     }
     // Beim Öffnen der Aufgaben zuerst die eigenen zeigen
     if (b.dataset.seite === "aufgaben" && S.seite !== "aufgaben") setzeFilter("meine");
@@ -804,13 +829,16 @@ $$(".leiste button").forEach((b) =>
 $$("[data-zeitraum]").forEach((b) =>
   b.addEventListener("click", () => {
     S.zeitraum = b.dataset.zeitraum;
-    $$("[data-zeitraum]").forEach((x) => x.classList.toggle("aktiv", x === b));
+    $$("[data-zeitraum]").forEach((x) => { x.classList.toggle("aktiv", x === b); x.setAttribute("aria-pressed", String(x === b)); });
     zeichneTermine();
   }),
 );
 function setzeFilter(filter) {
   S.filter = filter;
-  $$("[data-filter]").forEach((x) => x.classList.toggle("aktiv", x.dataset.filter === filter));
+  $$("[data-filter]").forEach((x) => {
+    x.classList.toggle("aktiv", x.dataset.filter === filter);
+    x.setAttribute("aria-pressed", String(x.dataset.filter === filter));
+  });
   if (S.aufgaben) zeichneAufgaben();
 }
 $$("[data-filter]").forEach((b) => b.addEventListener("click", () => setzeFilter(b.dataset.filter)));
@@ -818,6 +846,14 @@ $("#aufgaben-projekt").addEventListener("change", (e) => {
   S.projektFilter = e.target.value;
   zeichneAufgaben();
 });
+
+// Aufgeklappte Bereiche („Erledigt“, „Vergangene Termine“) bleiben beim Neuzeichnen offen
+const aufgeklappt = new Set();
+const klapp = (name) => `data-klapp="${name}"${aufgeklappt.has(name) ? " open" : ""}`;
+document.addEventListener("toggle", (e) => {
+  const name = e.target.dataset?.klapp;
+  if (name && e.target.isConnected) aufgeklappt[e.target.open ? "add" : "delete"](name);
+}, true);
 
 function zeichneAlles() {
   zeichneTermine();
@@ -844,6 +880,16 @@ function terminFensterAuffrischen() {
   if (!notizInBearbeitung) zeichneNotizen(); // eine gerade bearbeitete Notiz nicht überschreiben
 }
 
+// Projekt öffnen: schiebt sich von rechts herein; zurück geht es an dieselbe Stelle der Liste
+const projektScroll = [];
+function projektZeigen(id) {
+  projektScroll.push(window.scrollY);
+  S.projektOffen = id;
+  zeichneProjekte();
+  window.scrollTo(0, 0);
+  sanftZeigen($("#projekt-detail"), 36, 0);
+}
+
 // Alle Klicks im Inhalt an einer Stelle: Karten, Knöpfe, Aktionen
 $(".inhalt").addEventListener("click", (e) => {
   const ziel = e.target;
@@ -868,12 +914,7 @@ $(".inhalt").addEventListener("click", (e) => {
   if (frist) return oeffneAufgabe(S.aufgaben.find((x) => x.id === frist.dataset.aufgabe));
 
   const projekt = ziel.closest("[data-projekt]");
-  if (projekt) {
-    S.projektOffen = projekt.dataset.projekt;
-    zeichneProjekte();
-    window.scrollTo(0, 0);
-    return;
-  }
+  if (projekt) return projektZeigen(projekt.dataset.projekt);
 
   const aktion = ziel.closest("[data-aktion]")?.dataset.aktion;
   const p = projektVon(S.projektOffen);
@@ -886,8 +927,12 @@ $(".inhalt").addEventListener("click", (e) => {
     case "projekte-zurueck":
       // Aus einem archivierten Projekt zurück ins Archiv, sonst zur Übersicht
       if (!S.projektOffen || !p?.abgeschlossen) S.projektArchiv = false;
-      S.projektOffen = null; zeichneProjekte(); return window.scrollTo(0, 0);
-    case "projekt-archiv": S.projektArchiv = true; S.projektOffen = null; zeichneProjekte(); return window.scrollTo(0, 0);
+      S.projektOffen = null; zeichneProjekte(); window.scrollTo(0, projektScroll.pop() || 0);
+      return sanftZeigen(S.projektArchiv ? $("#projekt-archiv") : $("#projekte-uebersicht"), -36, 0);
+    case "projekt-archiv":
+      projektScroll.push(window.scrollY);
+      S.projektArchiv = true; S.projektOffen = null; zeichneProjekte(); window.scrollTo(0, 0);
+      return sanftZeigen($("#projekt-archiv"), 36, 0);
     case "projekt-abschliessen": return p && projektAbschliessen(p, true);
     case "projekt-aufnehmen": return p && projektAbschliessen(p, false);
     case "projekt-bearbeiten": return p && oeffneProjekt(p);
@@ -949,6 +994,14 @@ document.addEventListener("click", (e) => {
   if (!t) return meldung("Diesen Termin gibt es nicht mehr.", true);
   $$("dialog[open]").forEach((d) => d.close("abbrechen"));
   oeffneTermin(t);
+}, true);
+
+// Etiketten lassen sich auch mit Enter oder Leertaste öffnen
+document.addEventListener("keydown", (e) => {
+  if ((e.key !== "Enter" && e.key !== " ") || !e.target.matches?.('[role="link"][data-zum-termin], [role="link"][data-zum-projekt]')) return;
+  e.preventDefault();
+  e.stopPropagation();
+  e.target.click();
 }, true);
 
 document.addEventListener("click", (e) => {
@@ -1282,7 +1335,7 @@ function terminKarte(t, { mitMarke = true, mitProjekt = true } = {}) {
     if (offeneP.some((a) => fristZustand(a) === "ist-ueberfaellig" || (!a.faellig && a.frist_abstand == null))) zustand = " ist-ueberfaellig";
     else if (offeneP.some((a) => fristZustand(a) === "ist-heute")) zustand = " ist-heute";
   }
-  return `<div class="karte-zeile"><button class="termin${punkte.length ? " mit-balken" : ""}${rahmen}${zustand}" data-termin="${t.id}">${datumBlock(t.datum)}
+  return `<div class="karte-zeile"><button class="termin${punkte.length ? " mit-balken" : ""}${rahmen}${zustand}" data-termin="${t.id}" data-balken="t-${t.id}">${datumBlock(t.datum)}
     <span class="termin-text">
       <span class="plus-platz" aria-hidden="true"></span>
       <strong>${esc(t.titel)}</strong>${mitMarke && relMarke(t.datum) ? `<span class="zeile-block marke-zeile">${relMarke(t.datum)}</span>` : ""}
@@ -1608,7 +1661,7 @@ function terminUebersicht(t) {
   const zeit = t.start_zeit ? (t.end_zeit ? `${uhr(t.start_zeit)}–${uhr(t.end_zeit)}\u00a0Uhr` : `${uhr(t.start_zeit)}\u00a0Uhr`) : "";
   const wer = t.extern ? nameVon(t.zustaendig) : "";
   return `${t.extern ? `<p class="ti-art">Externer Termin</p>` : ""}
-    <p class="ti-zeile">${ico("kalender")} ${bloecke([esc(datum), zeit])}</p>
+    <p class="ti-zeile">${bloecke([`${ico("kalender")} ${esc(datum)}`, zeit])}</p>
     ${t.ort ? `<p class="ti-zeile">${ico("ort")} ${esc(t.ort)}</p>` : ""}
     ${wer ? `<p class="ti-zeile">${ico("person")} übernimmt: ${esc(wer)}</p>` : ""}
     ${t.beschreibung ? `<p class="ti-text">${esc(t.beschreibung)}</p>` : ""}
@@ -1739,7 +1792,7 @@ function terminInfo(t, ansicht = false) {
   const datum = t.bis_datum && t.bis_datum !== t.datum ? `${langesDatum(t.datum)} bis ${langesDatum(t.bis_datum)}` : langesDatum(t.datum);
   const zeit = t.start_zeit ? (t.end_zeit ? `${uhr(t.start_zeit)}–${uhr(t.end_zeit)}\u00a0Uhr` : `${uhr(t.start_zeit)}\u00a0Uhr`) : "";
   return `${ansicht ? `<p class="ti-art">Termin vom Kreisverband</p>` : `<h3 class="ti-titel">${esc(t.titel)}</h3>`}
-    <p class="ti-zeile">${ico("kalender")} ${bloecke([esc(datum), zeit])}</p>
+    <p class="ti-zeile">${bloecke([`${ico("kalender")} ${esc(datum)}`, zeit])}</p>
     ${t.ort ? `<p class="ti-zeile">${ico("ort")} ${esc(t.ort)}</p>` : ""}
     ${t.beschreibung ? `<p class="ti-text">${esc(t.beschreibung)}</p>` : ""}
     ${t.zustaendig ? `<p class="ti-zeile">${ico("person")} übernimmt: ${esc(nameVon(t.zustaendig))}</p>` : ""}
@@ -1782,6 +1835,21 @@ function zeichneNotizen() {
       : "";
     return `<li class="notiz-eintrag"><div class="notiz-inhalt"><p class="notiz-text">${esc(n.text)}</p><span class="notiz-meta">${meta}</span></div>${knoepfe}</li>`;
   }).join("");
+}
+
+// Kleines sofort löschen, mit „Rückgängig“ statt Nachfrage. Zurückholen legt den Eintrag gleich wieder an.
+async function loeschenMitRueckgaengig(tabelle, zeile, text) {
+  const { error } = await sb.from(tabelle).delete().eq("id", zeile.id);
+  if (error) { console.error(error); meldung("Löschen hat nicht geklappt.", true); return false; }
+  await neuLadenUndZeichnen();
+  meldung(text, false, { text: "Rückgängig", tun: async () => {
+    const { updated_at, ...rest } = zeile;
+    const { error: e } = await sb.from(tabelle).insert(rest);
+    if (e) { console.error(e); return meldung("Zurückholen hat nicht geklappt.", true); }
+    await neuLadenUndZeichnen();
+    meldung("Wieder da.");
+  } });
+  return true;
 }
 
 async function notizHinzufuegen() {
@@ -1830,7 +1898,11 @@ $("#t-notiz-liste").addEventListener("click", async (e) => {
   }
   const weg = e.target.closest("[data-notiz-weg]");
   if (weg) {
-    if (!confirm("Diese Notiz löschen?")) return;
+    const n = S.notizen.find((x) => x.id === weg.dataset.notizWeg);
+    if (!n) return;
+    if (n.von === S.userId) return loeschenMitRueckgaengig("notizen", n, "Notiz gelöscht.");
+    // Fremde Notizen (nur Admin) kann die Datenbank nicht unter fremdem Namen zurückholen: nachfragen
+    if (!confirm(`Die Notiz von ${nameVon(n.von) || "jemand anderem"} löschen?`)) return;
     const { error } = await sb.from("notizen").delete().eq("id", weg.dataset.notizWeg);
     if (error) { console.error(error); return meldung("Löschen hat nicht geklappt.", true); }
     return neuLadenUndZeichnen();
@@ -1859,7 +1931,7 @@ function zeichneUnterpunkte() {
         ? `<button type="button" class="punkt-pfeil" data-punkt-hoch="${a.id}" aria-label="Nach oben" ${punkte[i - 1]?.status !== a.status ? "disabled" : ""}>${ico("hoch")}</button>
            <button type="button" class="punkt-pfeil" data-punkt-runter="${a.id}" aria-label="Nach unten" ${punkte[i + 1]?.status !== a.status ? "disabled" : ""}>${ico("runter")}</button>`
         : "";
-      return `<li class="punkt${a.status === "erledigt" ? " erledigt" : ""} ${fristZustand(a)}">
+      return `<li class="punkt${a.status === "erledigt" ? " erledigt" : ""} ${fristZustand(a)}" data-id="${a.id}">
         <input type="checkbox" data-punkt-haken="${a.id}" ${a.status === "erledigt" ? "checked" : ""} aria-label="${esc(a.titel)} erledigt">
         <button type="button" class="punkt-text" data-punkt-bearbeiten="${a.id}">
           <span class="punkt-titel">${esc(a.titel)}</span><span class="punkt-meta">${meta}</span>
@@ -2108,7 +2180,7 @@ function zeichneAufgaben() {
     S.listen[key] = teil.map((a) => a.id);
     const karten = teil.map((a) => aufgabeHtml(a, { mitProjekt: !S.projektFilter, liste: key })).join("") || `<p class="leer">Nichts hier.</p>`;
     html += `<section class="spalte"><h2>${sp.titel} <span class="anzahl">${teil.length}</span></h2>
-      ${sp.status === "erledigt" && teil.length ? `<details><summary>Anzeigen</summary>${karten}</details>` : karten}
+      ${sp.status === "erledigt" && teil.length ? `<details ${klapp("aufgaben-erledigt")}><summary>Anzeigen</summary>${karten}</details>` : karten}
     </section>`;
   }
   $("#aufgaben-board").innerHTML = html;
@@ -2134,18 +2206,57 @@ function sortierKnoepfeAktualisieren() {
 }
 
 const standVorErledigt = new Map();       // Aufgabe → Stand, bevor sie abgehakt wurde
-async function aendereAufgabe(a, aenderung, text) {
+// Merkt sich, wo Karten und wie voll Balken sind; nach dem Neuzeichnen gleiten sie von dort an den neuen Platz
+const BEWEGLICH = ".seite:not([hidden]) .aufgabe[data-id], dialog[open] .punkt[data-id]";
+const flipName = (el) => `${el.closest("#aufgaben-dringend, #aufgaben-board, dialog, .seite")?.id}/${el.dataset.id}`;
+const balkenName = (el) => el.closest("[data-termin], [data-projekt], .projekt-kopf")?.dataset.balken;
+function mitBewegung(zeichnen) {
+  if (wenigBewegung()) return zeichnen();
+  const orte = new Map($$(BEWEGLICH).map((el) => [flipName(el), el.getBoundingClientRect()]));
+  const breiten = new Map($$(".seite:not([hidden]) .fuellung").map((el) => [balkenName(el), el.style.width]));
+  zeichnen();
+  const art = { duration: 380, easing: "cubic-bezier(.32,.72,0,1)" };
+  for (const el of $$(BEWEGLICH)) {
+    const alt = orte.get(flipName(el));
+    const neu = el.getBoundingClientRect();
+    if (!alt?.height || !neu.height) continue;
+    const dx = alt.left - neu.left, dy = alt.top - neu.top;
+    if ((dx || dy) && Math.abs(dy) < innerHeight * 1.5) el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }], art);
+  }
+  for (const el of $$(".seite:not([hidden]) .fuellung")) {
+    const alt = breiten.get(balkenName(el));
+    if (alt !== undefined && alt !== el.style.width) el.animate([{ width: alt }, { width: el.style.width }], { ...art, duration: 600 });
+  }
+}
+
+// Erledigte Karte: Kreis füllt sich, dann gleitet sie zur Seite weg und die anderen rücken nach
+async function karteVerabschieden(id) {
+  if (wenigBewegung()) return;
+  const karten = $$(`.seite:not([hidden]) .aufgabe[data-id="${id}"]`);
+  karten.forEach((k) => k.classList.add("wird-erledigt"));
+  await Promise.all(karten.map((k) => k.animate(
+    [{ opacity: 1, transform: "none" }, { opacity: 1, transform: "none", offset: .4 }, { opacity: 0, transform: "translateX(48px)" }],
+    { duration: 420, easing: "ease-in", fill: "forwards" }).finished.catch(() => {})));
+}
+
+async function aendereAufgabe(a, aenderung, text, verabschieden = false) {
   const vorher = { ...a };
   if (aenderung.status === "erledigt" && a.status !== "erledigt") standVorErledigt.set(a.id, a.status);
-  Object.assign(a, aenderung);            // sofort anzeigen …
-  zeichneAlles();
-  const { error } = await sb.from("aufgaben").update(aenderung).eq("id", a.id);
-  if (error) {                            // … und bei Fehler zurücknehmen
-    Object.assign(a, vorher);
+  // Speichern beginnt sofort, auch während die Karte noch weggleitet
+  const anfrage = Promise.resolve(sb.from("aufgaben").update(aenderung).eq("id", a.id));
+  if (verabschieden) await karteVerabschieden(a.id);
+  const jetzt = S.aufgaben.find((x) => x.id === a.id) || a;   // inzwischen evtl. neu geladen
+  Object.assign(jetzt, aenderung);
+  mitBewegung(zeichneAlles);
+  const { error } = await anfrage;
+  if (error) {                            // bei Fehler zurücknehmen
+    Object.assign(S.aufgaben.find((x) => x.id === a.id) || a, vorher);
     zeichneAlles();
     return meldung("Das hat nicht geklappt. Bitte noch einmal versuchen.", true);
   }
-  if (text) meldung(text);
+  if (text) meldung(text, false, aenderung.status === "erledigt"
+    ? { text: "Rückgängig", tun: () => aendereAufgabe(S.aufgaben.find((x) => x.id === a.id) || a, { status: vorher.status }) }
+    : null);
 }
 
 function aufgabenAktion(a, tun, liste) {
@@ -2156,7 +2267,7 @@ function aufgabenAktion(a, tun, liste) {
     case "nehmen": return aendereAufgabe(a, { zustaendig: S.userId, status: "in_arbeit" }, "Danke, die Aufgabe gehört jetzt dir.");
     case "anfangen": return aendereAufgabe(a, { status: "in_arbeit" });
     case "zurueck": return aendereAufgabe(a, { status: "offen" });
-    case "erledigt": return aendereAufgabe(a, { status: "erledigt" }, "Erledigt – super!");
+    case "erledigt": return aendereAufgabe(a, { status: "erledigt" }, "Erledigt – super!", true);
     case "oeffnen": return aendereAufgabe(a, { status: "offen" });
     case "duplizieren": return dupliziereAufgabe(a);
   }
@@ -2365,12 +2476,9 @@ speichernMit(dA, async () => {
 
 $("#a-loeschen").addEventListener("click", async () => {
   const a = bearbeiteteAufgabe;
-  if (!a || !confirm(`„${a.titel}“ wirklich löschen?`)) return;
-  const { error } = await sb.from("aufgaben").delete().eq("id", a.id);
-  if (error) return meldung("Löschen hat nicht geklappt.", true);
+  if (!a) return;
   dA.close();
-  meldung("Gelöscht.");
-  await neuLadenUndZeichnen();
+  await loeschenMitRueckgaengig("aufgaben", a, `„${a.titel}“ gelöscht.`);
 });
 
 // ------------------------------------------------------------------
@@ -2443,7 +2551,7 @@ function zeichneProjekte() {
         x.abgeschlossen ? `${ico("check")} abgeschlossen` : "",
       ]);
       const klasse = x.abgeschlossen ? " ist-abgeschlossen" : x.in_planung ? " ist-planung" : "";
-      return `<div class="karte-zeile"><button class="projekt-karte${klasse}" data-projekt="${x.id}">
+      return `<div class="karte-zeile"><button class="projekt-karte${klasse}" data-projekt="${x.id}" data-balken="p-${x.id}">
         <span class="plus-platz" aria-hidden="true"></span>
         <strong>${ico("ordner")} ${esc(x.name)}</strong>
         ${x.beschreibung ? `<span class="beschreibung">${esc(x.beschreibung.length > 120 ? x.beschreibung.slice(0, 120) + " …" : x.beschreibung)}</span>` : ""}
@@ -2519,7 +2627,7 @@ function zeichneProjekte() {
 
   detail.innerHTML = `
     <button class="knopf leise" data-aktion="projekte-zurueck">${p.abgeschlossen && S.projektArchiv ? `${ico("zurueck")} Projekt-Archiv` : `${ico("zurueck")} Alle Projekte`}</button>
-    <div class="karte projekt-kopf karte-zeile">
+    <div class="karte projekt-kopf karte-zeile" data-balken="kopf-${p.id}">
       <button class="dupl-knopf" data-dupl-projekt="${p.id}" aria-label="Projekt duplizieren" title="Duplizieren">${ico("plus")}</button>
       <h2 style="padding-right:3.2rem">${ico("ordner")} ${esc(p.name)}${p.abgeschlossen ? ' <span class="marke">abgeschlossen</span>' : p.in_planung ? ' <span class="marke planung">in Planung</span>' : ""}</h2>
       ${p.beschreibung ? `<p>${esc(p.beschreibung)}</p>` : ""}
@@ -2542,7 +2650,7 @@ function zeichneProjekte() {
       </div>
       ${inPlanung.length ? `<h3 class="planung-kopf">In Planung <span class="klein">– noch ohne Datum</span></h3>
         ${inPlanung.map((t) => terminKarte(t, { mitProjekt: false })).join("")}` : ""}
-      ${vergangene.length ? `<details class="einklappen"><summary>Vergangene Termine (${vergangene.length})</summary>
+      ${vergangene.length ? `<details class="einklappen" ${klapp("vergangen-" + p.id)}><summary>Vergangene Termine (${vergangene.length})</summary>
         ${vergangene.map((t) => terminKarte(t, { mitMarke: false, mitProjekt: false })).join("")}</details>` : ""}
     </section>
 
@@ -2559,7 +2667,7 @@ function zeichneProjekte() {
       <div class="detail-liste">
         ${offen.map((a) => aufgabeHtml(a, { mitProjekt: false, liste: "projekt-offen" })).join("") || `<p class="leer">Keine offenen Aufgaben.</p>`}
       </div>
-      ${fertig.length ? `<details class="einklappen"><summary>Erledigt (${fertig.length})</summary>
+      ${fertig.length ? `<details class="einklappen" ${klapp("erledigt-" + p.id)}><summary>Erledigt (${fertig.length})</summary>
         ${fertig.map((a) => aufgabeHtml(a, { mitProjekt: false })).join("")}</details>` : ""}
     </section>`;
   sortierKnoepfeAktualisieren();
@@ -2822,6 +2930,9 @@ async function dupliziereAufgabe(a) {
 // ------------------------------------------------------------------
 function zeichneMehr() {
   zeigeLetzteSicherung();
+  $("#abo-erneuern-karte").hidden = !S.ich?.admin;
+  // Hinweis zum Startbildschirm nur, solange die App im Browser läuft
+  $("#installieren-karte").hidden = navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
   if (document.activeElement !== $("#mein-name")) $("#mein-name").value = S.ich?.name || "";
   $("#vorstand-liste").innerHTML = S.profile
     .filter((p) => p.aktiv)

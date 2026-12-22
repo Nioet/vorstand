@@ -10,14 +10,27 @@
   <link rel="apple-touch-icon" href="icon-192.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Vorstand">
-  <link rel="stylesheet" href="style.css?v=20261222a">
+  <link rel="stylesheet" href="style.css?v=20261222b">
   <script src="config.js"></script>
-  <script type="module" src="bewegung.js?v=20261222a"></script>
-  <script type="module" src="app.js?v=20261222a"></script>
+  <script type="module" src="bewegung.js?v=20261222b"></script>
+  <script type="module" src="app.js?v=20261222b"></script>
 </head>
 <body>
   <!-- Ladeanzeige -->
-  <div id="laden" class="laden">Einen Moment …</div>
+  <div id="laden" class="laden"><div>
+    <p id="laden-text">Einen Moment …</p>
+    <button type="button" id="laden-nochmal" class="knopf haupt" hidden>Erneut versuchen</button>
+  </div></div>
+  <script>
+    // Falls die App selbst gar nicht lädt (z. B. kein Netz): nach 12 Sekunden Neuladen anbieten
+    setTimeout(function () {
+      var l = document.getElementById("laden"), k = document.getElementById("laden-nochmal");
+      if (l.hidden || !k.hidden) return;
+      document.getElementById("laden-text").textContent = "Das dauert länger als sonst. Bist du mit dem Internet verbunden?";
+      k.hidden = false;
+      k.onclick = function () { location.reload(); };
+    }, 12000);
+  </script>
 
   <!-- Anmeldung -->
   <main id="anmeldung" class="anmeldung" hidden>
@@ -55,9 +68,9 @@
       <!-- Termine -->
       <section id="seite-termine" class="seite">
         <button class="knopf haupt breit" data-aktion="neuer-termin"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> Neuer Termin</button>
-        <div class="umschalter" role="tablist" aria-label="Zeitraum">
-          <button role="tab" class="aktiv" data-zeitraum="kommend">Kommende</button>
-          <button role="tab" data-zeitraum="vergangen">Vergangene</button>
+        <div class="umschalter" role="group" aria-label="Zeitraum">
+          <button aria-pressed="true" class="aktiv" data-zeitraum="kommend">Kommende</button>
+          <button aria-pressed="false" data-zeitraum="vergangen">Vergangene</button>
         </div>
         <div id="termin-liste"></div>
       </section>
@@ -65,10 +78,10 @@
       <!-- Aufgaben -->
       <section id="seite-aufgaben" class="seite" hidden>
         <button class="knopf haupt breit" data-aktion="neue-aufgabe"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> Neue Aufgabe</button>
-        <div class="umschalter" role="tablist" aria-label="Filter">
-          <button role="tab" class="aktiv" data-filter="meine">Meine</button>
-          <button role="tab" data-filter="alle">Alle</button>
-          <button role="tab" data-filter="niemand">Ohne Zuständige</button>
+        <div class="umschalter" role="group" aria-label="Filter">
+          <button aria-pressed="true" class="aktiv" data-filter="meine">Meine</button>
+          <button aria-pressed="false" data-filter="alle">Alle</button>
+          <button aria-pressed="false" data-filter="niemand">Ohne Zuständige</button>
         </div>
         <div class="filter-zeile">
           <select id="aufgaben-projekt" class="filter-auswahl" aria-label="Nach Projekt filtern"></select>
@@ -134,7 +147,7 @@
           </div>
           <details class="hilfe">
             <summary>So geht's Schritt für Schritt</summary>
-            <p><strong>iPhone:</strong> Auf „Kalender abonnieren“ tippen und dann „Abonnieren“ bestätigen.</p>
+            <p><strong>iPhone:</strong> Auf „Abonnieren“ tippen und die Rückfrage bestätigen.</p>
             <p><strong>Android / Google Kalender:</strong> „Link kopieren“ tippen. Am Computer
               <em>calendar.google.com</em> öffnen → links bei „Weitere Kalender“ auf ＋ → „Per URL“ → Link einfügen.
               Danach erscheint er auch auf dem Handy. Google aktualisiert abonnierte Kalender nur alle paar Stunden.</p>
@@ -151,7 +164,7 @@
           <button id="teilen-kopieren" class="knopf breit">Link kopieren</button>
         </div>
 
-        <div class="karte">
+        <div class="karte" id="installieren-karte">
           <h2>App auf den Startbildschirm</h2>
           <p><strong>iPhone:</strong> In Safari unten auf das Teilen-Symbol (Quadrat mit Pfeil) → „Zum Home-Bildschirm“.</p>
           <p><strong>Android:</strong> In Chrome oben rechts auf ⋮ → „Zum Startbildschirm hinzufügen“.</p>
@@ -175,7 +188,7 @@
           </details>
         </div>
 
-        <div class="karte">
+        <div class="karte" id="abo-erneuern-karte" hidden>
           <h2>Wenn jemand den Vorstand verlässt</h2>
           <p class="klein">Ein neuer Kalender-Link sorgt dafür, dass alte Abos nicht mehr funktionieren.
             Alle anderen müssen den Kalender danach neu abonnieren.</p>
@@ -209,7 +222,7 @@
 
     <nav class="leiste" aria-label="Bereiche">
       <div class="dock">
-        <button data-seite="termine" class="aktiv"><svg class="dock-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Termine</button>
+        <button data-seite="termine" class="aktiv" aria-current="page"><svg class="dock-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Termine</button>
         <button data-seite="aufgaben"><svg class="dock-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M8.2 12.3l2.6 2.6 5-5.2"/></svg>Aufgaben</button>
         <button data-seite="projekte"><svg class="dock-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.5A2 2 0 0 1 5.5 5.5h3.8l2 2h7.2a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg>Projekte</button>
         <button data-seite="mehr"><svg class="dock-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="1.6" class="voll"/><circle cx="12" cy="12" r="1.6" class="voll"/><circle cx="18" cy="12" r="1.6" class="voll"/></svg>Mehr</button>

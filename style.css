@@ -14,7 +14,7 @@
   --orange: #8a4b00;
   --weiss: #ffffff;
   --radius: 14px;
-  font-size: 18px;
+  font-size: 112.5%;      /* 18px; wächst mit der Schriftgröße, die im Browser eingestellt ist */
 }
 
 * { box-sizing: border-box; }
@@ -1665,3 +1665,40 @@ dialog.schliesst { pointer-events: none; }
 dialog.speichert form > :not(.dialog-kopf) { pointer-events: none; }
 dialog.speichert .dialog-knoepfe .knopf:not(.haupt) { opacity: .5; }
 .frist-vorschlag { margin-top: .5rem; }
+
+/* ---------- Angaben mit Trennpunkt: kein Punkt am Zeilenende oder -anfang ----------
+   Der Punkt sitzt links vor jedem Block. Beginnt der Block eine Zeile, liegt er außerhalb und wird abgeschnitten. */
+.bloecke { display: block; overflow: hidden; overflow: clip visible; }
+.glied { display: inline-block; position: relative; max-width: 100%; margin-right: .5em; vertical-align: bottom; }
+.glied:last-child { margin-right: 0; }
+.glied::before { content: "·"; position: absolute; left: -.52em; }
+
+/* ---------- Laden ---------- */
+.laden { padding: 1.5rem; text-align: center; }
+
+/* ---------- Bewegung: Seitenwechsel, Abhaken, Schließen ---------- */
+html { overflow-x: clip; }
+.aufgabe.wird-erledigt { pointer-events: none; }
+.aufgabe.wird-erledigt .status-ring {
+  border-color: var(--klee); background: var(--klee); transform: scale(1.15);
+  transition: background-color .15s, transform .25s var(--sheet-kurve);
+}
+.aufgabe.wird-erledigt.ist-ueberfaellig .status-ring { border-color: var(--weiss); background: var(--weiss); }
+.aufgabe.wird-erledigt.ist-heute .status-ring { border-color: var(--tanne); background: var(--tanne); }
+@media (max-width: 40rem) {
+  dialog[open].schliesst { transition-duration: var(--schliess-dauer, 360ms); transition-timing-function: cubic-bezier(.2, .6, .4, 1); }
+}
+
+/* ---------- Kleine iPhones und große Schrift ---------- */
+/* Projektname endet mit „…“ vor dem Knopf, statt darunter zu laufen */
+.projekt-karte > strong { display: block; line-height: 2.45rem; text-overflow: ellipsis; }
+.projekt-karte > strong .ico { vertical-align: -.2em; }
+.rueck-knoepfe { display: flex; flex-wrap: wrap; }
+.rueck-knoepfe .knopf { flex: 1 1 0; min-width: max-content; }
+.knopf > .ico { flex: 0 0 auto; }
+.spalte { min-width: 0; }
+.aufgabe .knoepfe { flex-wrap: wrap; }
+@media (max-width: 40rem) {
+  .leiste button { font-size: min(.85rem, 3.93vw); }
+  .umschalter button { font-size: min(.8rem, 4.4vw); }
+}

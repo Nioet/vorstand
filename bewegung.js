@@ -51,6 +51,8 @@ HTMLDialogElement.prototype.close = function (wert) {
     if (istOffen(this)) wert === undefined ? schliessen.call(this) : schliessen.call(this, wert);
   };
   if (wenigBewegung() || this.classList.contains("schliesst")) return echt();
+  const dauer = this._dauer || 360;
+  this.style.setProperty("--schliess-dauer", `${dauer}ms`);
   this.style.translate = "";
   this.classList.add("schliesst");
   const i = stapel.indexOf(this);                      // das Fenster darunter kommt schon nach vorn
@@ -58,7 +60,7 @@ HTMLDialogElement.prototype.close = function (wert) {
   this.classList.remove("zurueck");
   stapelZeichnen();
   window.__meldungPlatz?.();
-  this._schliessTimer = setTimeout(echt, 360);
+  this._schliessTimer = setTimeout(echt, dauer);
 };
 
 // Formulare mit method="dialog" und die Esc-Taste schließen sonst ohne Bewegung
@@ -112,7 +114,7 @@ document.addEventListener("pointermove", (e) => {
   const y = dy >= 0 ? dy : gummiband(dy, h);              // nach oben: weicher Widerstand
   zug.d.style.translate = `0 ${y}px`;
   zug.verlauf.push({ y: e.clientY, t: e.timeStamp });
-  if (zug.verlauf.length > 6) zug.verlauf.shift();
+  if (zug.verlauf.length > 20) zug.verlauf.shift();
 });
 function zugEnde(e) {
   if (!zug || e.pointerId !== zug.id) return;
@@ -120,15 +122,21 @@ function zugEnde(e) {
   zug = null;
   d.classList.remove("wird-gezogen");
   if (!bewegt) return;
-  const a = verlauf[0], b = verlauf[verlauf.length - 1];
-  const v = b.t > a.t ? ((b.y - a.y) / (b.t - a.t)) * 1000 : 0;   // px/s
+  // Nur die letzten 100 ms vor dem Loslassen zählen: Wer anhält und dann loslässt, hat keinen Schwung
+  const frisch = verlauf.filter((p) => e.timeStamp - p.t < 100);
+  const a = frisch[0], b = frisch[frisch.length - 1];
+  const v = a && b.t > a.t ? ((b.y - a.y) / (b.t - a.t)) * 1000 : 0;   // px/s
   const dy = e.clientY - start;
   const ziel = dy + projiziere(v);
   if (dy > 0 && ziel > d.offsetHeight * 0.35) {
     // Schließen: wie das X; die CSS-Übergänge führen das Fenster vom aktuellen Punkt nach unten
     const x = d.querySelector("[data-schliessen]");
-    d.style.translate = "";
+    // Das Fenster gleitet so schnell weiter, wie der Finger war
+    const rest = Math.max(0, d.offsetHeight - dy);
+    d._dauer = v > 0 ? Math.round(Math.min(360, Math.max(140, (rest / v) * 1600))) : 0;
     if (x) x.click(); else d.close("abbrechen");
+    d._dauer = 0;
+    d.style.translate = "";
   } else {
     d.style.translate = "";                                // federt zurück (Übergang in CSS)
   }
@@ -240,3 +248,30 @@ dock?.addEventListener("click", (e) => {
   const b = e.target.closest("button");
   if (b?.classList.contains("aktiv")) zurueckZiel()?.click();
 }, true);
+
+// ---------- Zurück-Taste (Android, Browser, Wischen vom Rand) ----------
+// Solange ein Fenster oder eine Unterseite offen ist, liegt ein zusätzlicher Eintrag im Verlauf.
+// „Zurück“ verbraucht ihn und schließt die oberste Ebene, statt die App zu verlassen.
+const ebeneOffen = () => stapel.length > 0 || !!zurueckZiel();
+let verlaufTimer, eigenesZurueck = false;
+function verlaufAbgleichen() {
+  clearTimeout(verlaufTimer);
+  verlaufTimer = setTimeout(() => {
+    if (eigenesZurueck) return;
+    const eintrag = !!history.state?.ebene;
+    if (ebeneOffen() && !eintrag) history.pushState({ ebene: true }, "");
+    else if (!ebeneOffen() && eintrag) { eigenesZurueck = true; history.back(); }
+  }, 60);
+}
+if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+if (history.state?.ebene) history.replaceState(null, "");       // nach dem Neuladen ist nichts mehr offen
+window.addEventListener("popstate", () => {
+  if (eigenesZurueck) { eigenesZurueck = false; return verlaufAbgleichen(); }
+  if (!history.state?.ebene) {
+    const d = stapel[stapel.length - 1];
+    if (!d) zurueckZiel()?.click();
+    else if (window.__darfSchliessen?.(d) !== false) d.close("abbrechen");
+  }
+  verlaufAbgleichen();
+});
+new MutationObserver(verlaufAbgleichen).observe(document.body, { subtree: true, attributes: true, attributeFilter: ["open", "hidden", "class"] });
